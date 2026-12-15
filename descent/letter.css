@@ -1,0 +1,160 @@
+@font-face {
+  font-family: script;
+  src: url(data:font/woff2;base64,SCRIPT_FONT);
+}
+#verse {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6vh 0 2.3vh;
+  font:
+    italic min(3.8vh, 2.27vw) book,
+    serif;
+  text-align: center;
+  letter-spacing: 0.006em;
+  opacity: 0;
+  background: linear-gradient(transparent, rgba(2, 6, 15, 0.92));
+  text-shadow: 0 1px 6px #000;
+  pointer-events: none;
+}
+cite {
+  display: block;
+  color: #f6d294;
+  font: normal max(10px, 1.35vh) system-ui;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  margin-top: 1vh;
+}
+#letter {
+  position: absolute;
+  top: 0;
+  left: 8.4%;
+  width: 34.6%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 11vh 0 7vh;
+  opacity: 0;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  color: #fff6e5;
+  font:
+    normal clamp(17px, min(2.8vh, 1.52vw), 34px)/1.36 book,
+    Georgia,
+    serif;
+}
+#letter > div {
+  width: 100%;
+}
+#letter h2 {
+  margin: 0;
+  font:
+    italic 1.97em/1.08 book,
+    serif;
+  color: #ffe2a8;
+  letter-spacing: -0.018em;
+}
+#letter .sprig {
+  display: block;
+  color: #d3aa6a;
+  width: 6.7em;
+  height: auto;
+  stroke: none;
+  margin: 0.47em 0 0.87em;
+}
+#letter section {
+  margin: 0.73em 0;
+  text-wrap: balance;
+}
+#letter #note {
+  white-space: pre-line;
+  font-style: italic;
+  color: #ffe4af;
+}
+#letter .merry {
+  font:
+    normal 2.75em/1.17 script,
+    cursive;
+  color: #f8d394;
+  margin: 0.48em 0 0.2em;
+}
+#letter #closing {
+  font-size: 0.94em;
+  line-height: 1.28;
+}
+#letter #sender {
+  font:
+    italic 1.26em book,
+    serif;
+  color: #ffe2b6;
+}
+#letter button {
+  margin: 2.6vh 0 0;
+  padding: 0;
+  min-height: 38px;
+  text-transform: uppercase;
+  font-size: clamp(10px, 1.14vh, 14px);
+  letter-spacing: 0.2em;
+  color: #ebd3a6;
+}
+#letter button:hover {
+  color: #fff;
+}
+#letter button svg {
+  width: 16px;
+}
+.ending footer nav,
+.ending #track {
+  display: none;
+}
+#letter:not([inert]) {
+  pointer-events: auto;
+}
+.ending footer {
+  justify-content: end;
+  left: auto;
+}
+.ending header {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.ending header:is(:hover, :focus-within) {
+  opacity: 1;
+}
+@media (max-aspect-ratio: 16/10) {
+  #letter {
+    left: 6.3%;
+    width: 37%;
+    font-size: clamp(17px, 1.62vw, 32px);
+  }
+}
+.clean :is(#verse, #letter) {
+  display: none;
+}
+#sound svg {
+  color: #ffda99;
+}
+#sound[aria-pressed="true"] svg {
+  filter: drop-shadow(0 0 4px #ffbd71);
+}
+#arrival {
+  color: #ffe1ab;
+}
+footer,
+header {
+  z-index: 2;
+}
+.quiet :is(header, footer):focus-within:not(:has(:focus-visible)) {
+  opacity: 0;
+}
+.quiet :is(header, footer):hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

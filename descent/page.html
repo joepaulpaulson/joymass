@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Joymass · The road to Bethlehem</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:book;src:url(data:font/woff2;base64,REGULAR_FONT)}
+@font-face{font-family:book;font-style:italic;src:url(data:font/woff2;base64,ITALIC_FONT)}
+*{box-sizing:border-box}body{margin:0;background:#030915;color:ivory;height:1510vh;scrollbar-width:none}
+html{scrollbar-width:none}body::-webkit-scrollbar{display:none}
+main,canvas{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+canvas{background:linear-gradient(#01030c,#0a1b39)}
+h1,p{font:normal clamp(32px,6.25vh,92px)/1.14 book,Georgia,serif;letter-spacing:-.022em;margin:0;position:absolute;top:53%;width:100%;text-align:center;text-shadow:0 2px 24px #000b;pointer-events:none}
+em{color:#ffe6b8}p{top:29%;left:11%;width:max-content;text-align:left;font-size:min(3.4vw,6vh)}
+.faith{top:24%;left:36%;font-size:min(2.65vw,4.9vh);line-height:1.22;text-align:center}
+h1 span,p span{display:block;opacity:0}
+header,nav,footer{position:absolute;display:flex;align-items:center;gap:18px}
+header{inset:5vh 4vw auto;justify-content:space-between}
+strong{font:normal 17px book,serif;letter-spacing:.32em;color:#ffe5b6}
+nav{position:static;gap:14px}
+button{cursor:pointer;color:inherit;border:0;background:none;font:12px/1.3 system-ui;padding:10px 4px;display:flex;align-items:center;gap:9px}
+button:hover,button:focus-visible{color:#ffda99}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4}
+footer{bottom:4.5vh;left:4vw;right:4vw;justify-content:space-between}
+#guide{position:absolute;bottom:7%;left:50%;transform:translate(-50%);font:10px system-ui;letter-spacing:.3em;color:#f8e6bf}
+#guide:after{content:"";display:block;height:32px;width:1px;background:linear-gradient(#ebd29f,transparent);margin:12px auto -32px}
+#track{height:1px;position:absolute;bottom:0;left:0;background:#ebd3a4}
+header,footer,#guide{transition:opacity .5s}
+.quiet :is(header,footer,#guide){opacity:0}
+.quiet :is(header,footer):focus-within,.quiet :is(header,footer):hover{opacity:1}
+#notice{position:absolute;bottom:14%;width:100%;text-align:center;font:15px system-ui;color:#ffc}
+#hide{font:italic 21px book}
+.clean :is(header,footer,#guide,h1,p,#track){display:none}
+LETTER_CSS
+</style>
+<main>
+<canvas aria-hidden="true"></canvas>
+<h1><span>On a silent night,</span><span><em>a light appeared in the darkness.</em></span></h1>
+<p><span>A light that carried a promise</span><span>of <em>hope, peace and everlasting love.</em></span></p>
+<p class="faith"><span>Through the stillness of the night,</span><span><em>faith led hearts towards a miracle.</em></span></p>
+<blockquote id="verse">“For unto us a child is born, unto us a son is given…”<cite>Isaiah 9:6 · KJV</cite></blockquote>
+<article id="letter" inert><div>
+<h2 data-entry="55.45">Dear <bdi id="recipient"></bdi>,</h2>
+<svg data-entry="55.85" class="sprig" viewBox="0 0 175 20" aria-hidden="true">
+<path d="M1 11 Q24 6 52 10 T120 11 L174 11" fill="none" stroke="currentColor" stroke-width=".65"/>
+<path d="M15 9 Q9 1 1 2 Q6 8 15 9 M25 8 Q18 0 11 1 Q17 7 25 8 M33 8 Q25 9 18 17 Q27 16 33 8 M42 9 Q38 2 30 2 Q34 7 42 9 M51 10 Q44 9 36 18 Q46 16 51 10 M58 11 Q53 4 47 4 Q50 9 58 11 M171 11 l-4 -2 -4 2 4 2Z" fill="currentColor"/></svg>
+<section data-entry="56.05">May the light of Christ fill your home with peace, your heart with joy, and your life with countless blessings.</section>
+<section data-entry="56.7">May this holy season bring you and your family closer in love, faith and gratitude.</section>
+<section data-entry="57.35">Wishing you and your family a blessed and joyful Christmas.</section>
+<section data-entry="57.95" id="note" dir="auto"></section>
+<div data-entry="58.35" class="merry">Merry Christmas</div>
+<div data-entry="58.92" id="closing">With love and prayers,<br><bdi id="sender"></bdi></div>
+<button data-entry="59.7" id="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5"/></svg>Experience again</button>
+</div></article>
+<header><strong>JOYMASS</strong><nav>
+<button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-8v6"/></svg><span id="soundLabel">Sound off</span></button>
+<input type="file" accept="image/png,image/jpeg,image/webp" id="choose" hidden>
+<button id="load"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 18 5-5 4 4 4-6 5 6"/></svg>Use my sky</button>
+<button id="save" title="Save a standalone HTML copy with the current sky"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save offline</button>
+</nav></header>
+<div id="guide">SCROLL TO FOLLOW</div>
+<footer><nav><button id="play">▷　Play</button><button id="road" title="From Bethlehem to the shepherd" aria-label="Jump to the shepherd scene"><svg viewBox="0 0 24 24"><path d="M4 5l10 7-10 7zM18 5v14"/></svg></button><button id="arrival" title="Continue from the shepherd to the manger">Nativity →</button><button id="again" aria-label="Restart introduction" title="Restart"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5"/></svg></button></nav>
+<button id="fullscreen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button></footer>
+<div id="notice" role="status"></div>
+<div id="track"></div>
+</main>
+<script type="x-shader" id="clouds">CLOUD_CODE</script>
+<script type="x-shader" id="sky">SKY_CODE</script>
+<script type="x-shader" id="field">FIELD_CODE</script>
+<script type="x-shader" id="dots">DOTS_CODE</script>
+<script type="text/plain" id="image"></script>
+<script type="text/plain" id="personal"></script>
+<script>GREETING_SOURCE
+SCORE_SOURCE
+MATTE_SOURCE
+PLAYER_SOURCE</script></html>

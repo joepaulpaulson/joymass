@@ -1,0 +1,424 @@
+:root {
+  color: #fff6e3;
+  background: #040c1e;
+  font:
+    500 20px/1.3 "Cormorant Garamond",
+    Georgia,
+    serif;
+  --gold: #ffdc9d;
+  --sans: "Source Sans 3", sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p,
+blockquote {
+  margin: 0;
+  font-weight: 500;
+}
+button,
+input,
+textarea,
+a {
+  color: inherit;
+  font: inherit;
+}
+button,
+a {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+button:hover,
+a:hover {
+  color: white;
+  text-shadow: 0 0 12px #ffc870;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 5px;
+}
+button:disabled {
+  pointer-events: none;
+}
+header,
+.brand,
+.sound,
+.sound span,
+.steps,
+.scroll,
+.end,
+.creator,
+.actions {
+  display: flex;
+  align-items: center;
+}
+header,
+.creator > .brand {
+  position: fixed;
+  top: 4.6vh;
+  left: 4vw;
+  right: 4vw;
+  z-index: 4;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.brand {
+  gap: 10px;
+  font-size: 31px;
+  letter-spacing: -1.2px;
+  text-shadow: 0 2px 9px #071022;
+}
+.brand img {
+  width: 26px;
+}
+.sound {
+  pointer-events: auto;
+  gap: 10px;
+  font: 15px var(--sans);
+  background: #04112a66;
+  border-radius: 32px;
+  padding: 11px 18px;
+  border: 1px solid #f8e7c254;
+}
+.sound span {
+  gap: 3px;
+  color: var(--gold);
+}
+.sound i {
+  width: 1.5px;
+  background: currentColor;
+}
+.sound[aria-pressed="true"] i {
+  animation: wave 1s infinite alternate;
+}
+.sound i:nth-child(even) {
+  animation-delay: -0.7s;
+}
+@keyframes wave {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+.track {
+  height: 700vh;
+}
+.stage {
+  height: 100vh;
+  overflow: hidden;
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+}
+.layer,
+.warmth {
+  position: absolute;
+  inset: 0;
+  background: center/cover no-repeat;
+}
+.sky,
+.road {
+  inset: -1%;
+  transition: translate 1s ease-out;
+  translate: var(--pan, 0px) 0;
+}
+.sky {
+  background-image:
+    radial-gradient(ellipse at center, #03133255, transparent 70%),
+    url(/art/sky.webp);
+}
+.hills {
+  background-image: url(/art/hills.webp);
+  opacity: 0;
+}
+.road {
+  background-image:
+    linear-gradient(#05102533, transparent), url(/art/road.webp);
+  opacity: 0;
+  translate: calc(var(--pan, 0px) * -1) 0;
+}
+.stable {
+  background-image: url(/art/nativity.webp);
+  background-size: contain;
+  background-position: center top;
+  opacity: 0;
+  mask-image:
+    linear-gradient(to right, transparent, black 6%, black 94%, transparent),
+    linear-gradient(black 85%, transparent);
+  mask-composite: intersect;
+}
+.warmth {
+  background: #03091bbe;
+}
+.star {
+  position: absolute;
+  width: 43vmin;
+  aspect-ratio: 1;
+  left: -21.5vmin;
+  top: -21.5vmin;
+  clip-path: inset(0);
+  pointer-events: none;
+}
+.star svg {
+  display: block;
+  width: 100%;
+  animation: breathe 4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.85;
+    transform: scale(0.95);
+  }
+}
+.line {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  top: 46%;
+  font-size: clamp(32px, 4.3vw, 8vh);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-shadow: 0 2px 15px #020919;
+  opacity: 0;
+}
+.opening {
+  opacity: 1;
+}
+em,
+.caption,
+.actions,
+.verse cite,
+.personal {
+  color: var(--gold);
+}
+.hope,
+.faith {
+  font-size: min(3.6vw, 7vh);
+  top: 36%;
+  width: 66%;
+}
+.faith {
+  right: 4%;
+  top: 21%;
+  font-size: min(3.2vw, 6vh);
+}
+.verse {
+  top: auto;
+  bottom: 0;
+  background: linear-gradient(transparent, #040917ed 55%);
+  padding: 7vh 0 2vh;
+  font-size: min(2.2vw, 4vh);
+}
+.caption {
+  font: 400 12px var(--sans);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+cite {
+  display: block;
+  margin-top: 1vh;
+}
+.scroll {
+  position: absolute;
+  bottom: 4.6%;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 14px;
+  text-shadow: 0 1px 6px black;
+}
+.scroll span {
+  height: 37px;
+  width: 1px;
+  background: linear-gradient(transparent, var(--gold));
+  position: relative;
+}
+.scroll span:after {
+  position: absolute;
+  content: "";
+  transform: rotate(45deg);
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--gold);
+  border-width: 0 1px 1px 0;
+}
+.steps {
+  position: absolute;
+  right: 4.3%;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 23px;
+}
+.steps i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffefc777;
+}
+.steps .active,
+.steps:not(:has(.active)) i:first-child {
+  outline: 1px solid #ffd58499;
+  outline-offset: 5px;
+  background: var(--gold);
+}
+.end {
+  position: relative;
+  margin-top: -85vh;
+  min-height: 85vh;
+  padding: 2vh 1rem 6vh;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4vh;
+  background: radial-gradient(ellipse at bottom, #66422555, transparent 67%);
+}
+article {
+  text-align: center;
+  max-width: 28em;
+  margin: auto;
+  overflow-wrap: anywhere;
+  font-size: clamp(20px, 3.1vh, 32px);
+  text-wrap: balance;
+}
+article h2 {
+  font-size: 1.6em;
+  color: var(--gold);
+}
+article p {
+  margin: 0.64em 0;
+}
+.personal {
+  white-space: pre-line;
+  font-style: italic;
+}
+.merry {
+  font:
+    2.6em "Great Vibes",
+    cursive;
+  color: var(--gold);
+  margin: 0.45em auto 0.18em;
+}
+.creator {
+  min-height: 100vh;
+  padding: 15vh 8vw 6vh;
+  justify-content: space-between;
+  gap: 6vw;
+  background:
+    linear-gradient(#02091bb3, #04142ad9),
+    url(/art/sky.webp) center/cover fixed;
+}
+.creator > .brand {
+  position: absolute;
+  justify-content: start;
+}
+.creator form {
+  font: 16px var(--sans);
+  width: min(38vw, 490px);
+}
+.creator h1 {
+  font:
+    500 46px "Cormorant Garamond",
+    serif;
+  margin-bottom: 22px;
+}
+.creator section {
+  text-align: center;
+  flex: 1;
+}
+.creator article {
+  font-size: clamp(18px, 2.6vh, 26px);
+  margin-top: 26px;
+}
+small {
+  float: right;
+  color: #cdd4e1;
+}
+input,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: #0a1a32bf;
+  border: 1px solid #cad5f270;
+  border-radius: 5px;
+  display: block;
+  margin: 6px 0 16px;
+  resize: vertical;
+}
+.gold {
+  background: var(--gold);
+  color: #07162a;
+  padding: 12px 20px;
+  border-radius: 5px;
+  width: 100%;
+}
+.gold:hover {
+  background: white;
+  color: #07162a;
+}
+form p {
+  color: #ccd4df;
+  margin: 10px 0 18px;
+}
+.actions {
+  gap: 15px;
+  flex-wrap: wrap;
+}
+[role="status"] {
+  margin: 10px auto;
+  color: var(--gold);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+  .stage,
+  .track {
+    height: auto;
+    position: relative;
+  }
+  .steps,
+  .star,
+  .scroll,
+  .warmth,
+  .sky {
+    display: none;
+  }
+  .line,
+  .layer {
+    position: static;
+    opacity: 1;
+    width: 100%;
+    font-size: clamp(24px, 3vw, 52px);
+    padding: 6vh 4vw;
+  }
+  .opening {
+    background: url(/art/sky.webp) center/cover;
+    padding: 36vh 4vw;
+  }
+  .layer {
+    aspect-ratio: 1672/941;
+  }
+  .road,
+  .hills {
+    display: none;
+  }
+  .hope {
+    background: url(/art/hills.webp) center/cover;
+    aspect-ratio: 1672/941;
+    padding-top: 12vw;
+  }
+  .faith {
+    background: url(/art/road.webp) center/cover;
+    aspect-ratio: 1672/941;
+    padding-top: 9vw;
+  }
+  .end {
+    margin: 0;
+  }
+}

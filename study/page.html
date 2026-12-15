@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Joymass · First light</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:book;src:url(data:font/woff2;base64,REGULAR_FONT)}
+@font-face{font-family:book;font-style:italic;src:url(data:font/woff2;base64,ITALIC_FONT)}
+*{box-sizing:border-box}body{margin:0;background:#030915;color:ivory;height:340vh;scrollbar-width:none}
+html{scrollbar-width:none}body::-webkit-scrollbar{display:none}
+main,canvas{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+canvas{background:linear-gradient(#01030c,#0a1b39)}
+h1,p{font:normal clamp(32px,6.25vh,92px)/1.14 book,Georgia,serif;letter-spacing:-.022em;margin:0;position:absolute;top:53%;width:100%;text-align:center;text-shadow:0 2px 24px #000b;pointer-events:none}
+em{color:#ffe6b8}p{top:33%;left:13%;width:max-content;text-align:left;font-size:min(3.4vw,6vh)}
+h1 span,p span{display:block;opacity:0}
+header,nav,footer{position:absolute;display:flex;align-items:center;gap:18px}
+header{inset:5vh 4vw auto;justify-content:space-between}
+strong{font:normal 17px book,serif;letter-spacing:.32em;color:#ffe5b6}
+nav{position:static;gap:14px}
+button{cursor:pointer;color:inherit;border:0;background:none;font:12px/1.3 system-ui;padding:10px 4px;display:flex;align-items:center;gap:9px}
+button:hover,button:focus-visible{color:#ffda99}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4}
+footer{bottom:4.5vh;left:4vw;right:4vw;justify-content:space-between}
+#guide{position:absolute;bottom:7%;left:50%;transform:translate(-50%);font:10px system-ui;letter-spacing:.3em;color:#f8e6bf}
+#guide:after{content:"";display:block;height:32px;width:1px;background:linear-gradient(#ebd29f,transparent);margin:12px auto -32px}
+#track{height:1px;position:absolute;bottom:0;left:0;background:#ebd3a4}
+header,footer,#guide{transition:opacity .5s}
+.quiet :is(header,footer,#guide){opacity:0}
+.quiet :is(header,footer):focus-within,.quiet :is(header,footer):hover{opacity:1}
+#notice{position:absolute;bottom:14%;width:100%;text-align:center;font:15px system-ui;color:#ffc}
+#hide{font:italic 21px book}
+.clean :is(header,footer,#guide,h1,p,#track){display:none}
+</style>
+<main>
+<canvas aria-hidden="true"></canvas>
+<h1><span>On a silent night,</span><span><em>a light appeared in the darkness.</em></span></h1>
+<p><span>A light that carried a promise</span><span>of <em>hope, peace and everlasting love.</em></span></p>
+<header><strong>JOYMASS</strong><nav>
+<input type="file" accept="image/png,image/jpeg,image/webp" id="choose" hidden>
+<button id="load"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 18 5-5 4 4 4-6 5 6"/></svg>Use my sky</button>
+<button id="save" title="Save a standalone HTML copy with the current sky"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save offline</button>
+</nav></header>
+<div id="guide">SCROLL TO FOLLOW</div>
+<footer><nav><button id="play">▷　Play</button><button id="again" aria-label="Restart introduction" title="Restart"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5"/></svg></button></nav>
+<button id="fullscreen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button></footer>
+<div id="notice" role="status"></div>
+<div id="track"></div>
+</main>
+<script type="x-shader" id="sky">SKY_CODE</script>
+<script type="x-shader" id="field">FIELD_CODE</script>
+<script type="x-shader" id="dots">DOTS_CODE</script>
+<script type="text/plain" id="image"></script>
+<script>
+const $=id=>document.getElementById(id),main=document.querySelector('main'),canvas=document.querySelector('canvas')
+const original='<!doctype html>'+document.documentElement.outerHTML
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false})
+function message(s){$('notice').textContent=s}
+if(!gl){message('Enable hardware acceleration in Chrome or Edge and reopen this study.');throw Error('WebGL unavailable')}
+function program(vertex,frag){
+ const obj=gl.createProgram()
+ for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,frag]]){
+ const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader)
+ if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+ gl.attachShader(obj,shader)
+ }
+ gl.bindAttribLocation(obj,0,'seed');gl.linkProgram(obj)
+ if(!gl.getProgramParameter(obj,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(obj))
+ const uniforms={}
+ for(let i=0;i<gl.getProgramParameter(obj,gl.ACTIVE_UNIFORMS);i++){
+ const name=gl.getActiveUniform(obj,i).name;uniforms[name]=gl.getUniformLocation(obj,name)
+ }
+ return {obj,u:uniforms}
+}
+const sky=program('attribute vec2 seed;void main(){gl_Position=vec4(seed,0.,1.);}', $('sky').textContent)
+const dots=program($('field').textContent,$('dots').textContent)
+function buffer(data){
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b
+}
+let seed=941
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const quad=buffer([-1,-1,3,-1,-1,3]),points=[]
+for(let i=0;i<5100;i++) points.push(rand()*2.8-1.4,rand()*1.3-.53,rand(),rand())
+const stars=buffer(points)
+gl.enableVertexAttribArray(0)
+function texture(unit,wrap){
+ gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+ for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,wrap)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+}
+texture(gl.TEXTURE0,gl.REPEAT)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>rand()*256))
+texture(gl.TEXTURE1,gl.CLAMP_TO_EDGE)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+let photoAspect=0,photoData=$('image').textContent
+function usePhoto(uri){
+ const img=new Image()
+ img.onload=()=>{
+ if(Math.max(img.width,img.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE)){message('Please use a smaller sky image.');return}
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+ photoAspect=img.width/img.height;photoData=uri;message('');restart()
+ }
+ img.onerror=()=>message('Please use a PNG, JPEG or WebP file.');img.src=uri
+}
+function take(file){
+ if(!file)return
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type))return message('Please use a PNG, JPEG or WebP file.')
+ const r=new FileReader();r.onload=()=>usePhoto(r.result);r.readAsDataURL(file)
+}
+$('load').onclick=()=>$('choose').click()
+$('choose').onchange=e=>take(e.target.files[0])
+window.ondragover=e=>e.preventDefault()
+window.ondrop=e=>{e.preventDefault();take(e.dataTransfer.files[0])}
+$('save').onclick=()=>{
+ const doc=original.replace(/(<script type="text\/plain" id="image">)[^<]*/,(_,tag)=>tag+photoData)
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='Joymass-First-Light.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function fit(){
+ const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(innerWidth*innerHeight)))
+ canvas.width=innerWidth*scale;canvas.height=innerHeight*scale
+ gl.viewport(0,0,canvas.width,canvas.height)
+}
+fit();window.onresize=fit
+const smooth=(a,b,v)=>{const q=Math.max(0,Math.min(1,(v-a)/(b-a)));return q*q*(3-2*q)}
+let last=performance.now(),age=0,t=0,auto=false,px=0,py=0,mx=0,my=0,idle=0
+function setPlay(state){auto=state;$('play').textContent=auto?'Ⅱ　Pause':'▷　Play'}
+function restart(){setPlay(false);age=0;t=0;scrollTo(0,0)}
+function play(){if(!auto&&t>.997)restart();setPlay(!auto);idle=0}
+$('play').onclick=play;$('again').onclick=restart
+$('fullscreen').onclick=()=>document.fullscreenElement?document.exitFullscreen():main.requestFullscreen()
+onwheel=ontouchstart=()=>setPlay(false)
+onkeydown=e=>{
+ if(e.key.toLowerCase()==='h')main.classList.toggle('clean')
+ if(e.key==='Escape')main.classList.remove('clean')
+ if(e.target.tagName==='BUTTON')return
+ if(e.key===' '){e.preventDefault();play()}else if(e.key.startsWith('Arrow')||['PageUp','PageDown','End','Home'].includes(e.key))setPlay(false)
+}
+onpointermove=e=>{mx=e.clientX/innerWidth-.5;my=.5-e.clientY/innerHeight;idle=0;main.classList.remove('quiet')}
+document.onmouseleave=()=>{mx=my=0}
+history.scrollRestoration='manual'
+const phrases=[...document.querySelectorAll('h1 span,p span')]
+function frame(now){
+ const dt=Math.min(.1,(now-last)*.001);last=now;age+=dt;idle+=dt
+ const still=reduced.matches
+ const range=document.documentElement.scrollHeight-innerHeight
+ if(auto){
+   if(age>4.6 || t>.001)t=Math.min(1,t+dt/12)
+   scrollTo(0,range*t);if(t>=1)setPlay(false)
+ }else t+=(scrollY/range-t)*(still?1:1-Math.exp(-dt*8))
+ main.classList.toggle('quiet',idle>4.5&&t<.998)
+ px+=(mx-px)*dt*3;py+=(my-py)*dt*3
+ const intro=still?1:Math.max(smooth(.05,2.3,age),smooth(0,.13,t))
+ const time=still?4:age
+ const push=still?0:smooth(0,1,t)
+ 
+ const zoom=1+.13*push
+ const x=(still?0:smooth(.17,1,t)*.304+px*.012)
+ const y=(still?0:smooth(0,.74,t)*.14+py*.009)
+ const lightX=x,lightY=.163*zoom+y
+ const brightness=intro*(.94+.04*Math.sin(time*1.19)+.18*Math.exp(-Math.pow((age-2.05)*1.8,2)))
+ function begin({obj,u},b,size){
+ gl.useProgram(obj);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(0,size,gl.FLOAT,false,0,0)
+ gl.uniform2f(u.res,canvas.width,canvas.height);gl.uniform2f(u.look,x,y);gl.uniform2f(u.lightPos,lightX,lightY)
+ gl.uniform1f(u.age,time);gl.uniform1f(u.push,push)
+ }
+ gl.disable(gl.BLEND);begin(sky,quad,2)
+ gl.uniform1i(sky.u.noiseTex,0);gl.uniform1i(sky.u.photo,1)
+ gl.uniform1f(sky.u.photoAspect,photoAspect);gl.uniform1f(sky.u.brightness,brightness)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);begin(dots,stars,4)
+ gl.uniform1f(dots.u.density,canvas.width/innerWidth)
+ gl.drawArrays(gl.POINTS,0,points.length/4)
+ const reveal=[still?1:smooth(1.25,2.8,age),still?1:smooth(2.1,3.9,age),smooth(.49,.78,t),smooth(.6,.91,t)]
+ phrases.forEach((el,i)=>{
+ const out=i<2?smooth(.04+i*.05,.36+i*.05,t):0
+ el.style.opacity=reveal[i]*(1-out)
+ el.style.transform='translateY('+(still?0:16*(1-reveal[i])-32*out)+'px)'
+ })
+ $('guide').style.visibility=t>.05?'hidden':'visible';$('track').style.width=(100*t)+'%'
+ requestAnimationFrame(frame)
+}
+if(photoData)usePhoto(photoData)
+requestAnimationFrame(frame)
+</script></html>
