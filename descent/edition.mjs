@@ -10,7 +10,7 @@ await build({
   base: process.env.JOYMASS_BASE || "/",
   build: { outDir, rolldownOptions: { input: ["create/index.html"] } },
 });
-execFileSync(process.execPath, ["descent/build.mjs", outDir]);
+execFileSync(process.execPath, ["descent/build.mjs", outDir, "--hosted"]);
 const html = readFileSync(join(outDir, "index.html"), "utf8");
 const script = html
   .match(/<script>([\s\S]+?)<\/script>/)[1]

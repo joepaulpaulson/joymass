@@ -1,0 +1,887 @@
+diff --git a/.node-version b/.node-version
+new file mode 100644
+index 0000000..a45fd52
+--- /dev/null
++++ b/.node-version
+@@ -0,0 +1 @@
++24
+diff --git a/README.md b/README.md
+index 81e754a..fc8e343 100644
+--- a/README.md
++++ b/README.md
+@@ -1,9 +1,18 @@
+ # Joymass
+-## Current WebGL edition
++## Current edition on phones and laptops
+ 
+-Use Node 24, then run `npm ci`, `npm run light` and `npm run watch-light -- --port 3000`. The independent output is dist-light. Open / for the story, /#nativity to start on the overlook, /#blessing to preview the closing transition and /create/ to personalise. Press H for a clean view and Escape to restore controls. Sound starts only on request. The full journey requires a laptop browser with WebGL. The original build is preserved below.
++Run Node 24 with `npm ci`, `npm run light` and `npm run watch-light -- --port 3000`. Open / for the story and /create/ to personalise. /#nativity and /#blessing preview the final scenes. Swipe up or scroll, or press Space with no button focused. H hides the interface and Escape restores it. Tap the screen to bring back the sound control. The music, wind and bell cues start only after Sound is enabled. On a browser without WebGL, the greeting appears as a series of still scenes.
+ 
+-Use `node tests/light.mjs` with that server running. For a preview at a nested path, set JOYMASS_BASE when building, such as /light/, and set URL_BASE for the test to the matching URL without a trailing slash. The private preview requires its owner's login. Public distribution would need a separate deployment. Build for the domain root and publish dist-light with its generated _headers file. The inline script hash changes with the artwork or code.
++Run `npm test` for URL tests. Run `node tests/light.mjs` and `node tests/mobile.mjs` against the running server with CHROME set to a Chromium executable. The mobile tests emulate touch, rotation and viewport changes. Before sending a greeting, check the public link on iOS Safari and Android Chrome with audio enabled.
++
++### Publish with Cloudflare Pages
++
++1. Push the source to your GitHub repository. In Workers & Pages create a Pages project using Git integration and select the repo. A private repo works if you grant Cloudflare access. The resulting website and /create/ are public.
++2. Choose the production branch, leave the framework preset at None, and set the build command to `npm run light` and the output directory to `dist-light`. Use Node 24 as pinned in .node-version. Leave JOYMASS_BASE unset for a root deployment.
++3. Deploy and check / and /create/ over HTTPS. Generate a fresh link on the deployed site. Verify it opens in a separate browser without logging in. The name and message are in the URL fragment, readable by anyone who has the link.
++4. Subsequent pushes to the production branch trigger builds. To publish a single build manually instead, upload the contents of dist-light as a Pages Direct Upload project. Keep the generated _headers file and avoid transformations of inline scripts because the content security policy uses their hash.
++
++For a preview at a nested path, set JOYMASS_BASE when building, e.g. /light/, and URL_BASE for tests to the matching URL without a trailing slash. The private preview requires its owner's login.
+ 
+ The first 35 seconds are the earlier overlook study. The camera then tilts to the star and settles at the shelter. The full timeline is 61 seconds plus the introduction. Edit the cues in descent/player.js and the manger lighting in descent/shelter.glsl. If replacing public/art/manger.webp, update the roof peak, eaves, lamp and manger coordinates in both files. The star is drawn separately. The Holy Family and visitors are a traditional Nativity representation generated with the overlook as reference.
+ 
+@@ -30,7 +39,7 @@ Use / for the generic greeting. Links use /#v=1&to=Michael&from=Joseph&message=P
+ - Automated Chromium checks cover 1280×800, 1366×768, 1440×900 and 1920×1080, link copy, WhatsApp URL, unsafe text, audio state, star positions, replay, refresh and reduced motion. Other browsers, actual WhatsApp delivery, listening tests, field performance and mobile layouts remain unverified.
+ 
+ ## Cloudflare Pages
+-Deploy the contents of dist via Pages Direct Upload, or connect a repository with npm run build and output directory dist. Host at the domain root over HTTPS. Set og:image in index.html to the absolute public URL of /art/preview.jpg and rebuild after choosing the domain. Verify both routes and a generated link in a clean browser. Preview cards are generic. Keep the source archive private.
++The archived prototype uses dist. Publish the current edition from dist-light as described above. Host at the domain root over HTTPS. Set og:image in index.html to the absolute public URL of /art/preview.jpg and rebuild after choosing the domain. Verify both routes and a generated link in a clean browser. Preview cards are generic. Keep the source archive private.
+ 
+ ## Assets
+ Original generated scenes for Joymass, compressed as WebP. The social image is a JPEG crop of the Nativity. Programmatic SVG star and original Web Audio arrangement of Franz Xaver Gruber’s traditional melody, with no sampled recording. Fontsource fonts are locally bundled with individual licences in public. React and GSAP are installed through npm and subject to their respective licences.
+@@ -45,4 +54,4 @@ The camera, timing, controls and WebGL passes live in descent/player.js. The sha
+ 
+ ### Closing dedication
+ 
+-The WebGL edition uses a gold engraving on midnight paper in public/art/engraving.webp, generated from the Nativity artwork. The closing illustration is included in the offline HTML. The print projection and gold highlights live in descent/engraving.glsl. The star position and composition are set in descent/player.js. The illustration uses the same GPU texture unit as the cloud pass, at a different point in the story. Set the reveal time of each text block with data-entry in descent/page.html and edit spacing in descent/letter.css. Keep timestamps within 61 seconds. Body text and names are HTML, so recipients can select the message.
++The WebGL edition uses a gold engraving on midnight paper in public/art/engraving.webp, generated from the Nativity artwork. The hosted edition loads the engraving as a separate WebP. The print projection and gold highlights live in descent/engraving.glsl. The star position and composition are set in descent/player.js. The illustration uses the same GPU texture unit as the cloud pass, at a different point in the story. Set the reveal time of each text block with data-entry in descent/page.html and edit spacing in descent/letter.css. Keep timestamps within 61 seconds. Body text and names are HTML, so recipients can select the message.
+diff --git a/descent/build.mjs b/descent/build.mjs
+index f4ceed6..1d76c4b 100644
+--- a/descent/build.mjs
++++ b/descent/build.mjs
+@@ -1,3 +1,4 @@
++import { createHash } from "node:crypto";
+ import { stripTypeScriptTypes } from "node:module";
+ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+ import { fileURLToPath } from "node:url";
+@@ -50,18 +51,25 @@ for (const [tag, f] of [
+   );
+ }
+ html = html
+-  .replace("MANGER_IMAGE", read("../public/art/manger.webp", "base64"))
+   .replace("SHELTER_SHADER", () => read("shelter.glsl"))
+-  .replace("LETTER_SOURCE", () => read("letter.js"));
+-html = html
+-  .replace("PRINT_IMAGE", read("../public/art/engraving.webp", "base64"))
+-  .replace("PRINT_SHADER", () => read("engraving.glsl"));
+-html = html.replace("ROAD_SHADER", () => read("road.glsl"));
+-html = html.replace(
+-  "ROAD_IMAGE",
+-  read("../public/art/overlook.webp", "base64"),
+-);
+-html = html.replace("SCENERY", read("../public/art/hills.webp", "base64"));
++  .replace("LETTER_SOURCE", () => read("letter.js"))
++  .replace("PRINT_SHADER", () => read("engraving.glsl"))
++  .replace("ROAD_SHADER", () => read("road.glsl"));
++// The hosted edition fetches cacheable WebPs separately. Keep the standalone
++// experiment self-contained when built directly via npm run descent.
++for (const [tag, file] of Object.entries({
++  SCENERY: "hills",
++  ROAD_IMAGE: "overlook",
++  MANGER_IMAGE: "manger",
++  PRINT_IMAGE: "engraving",
++})) {
++  const prefix = "data:image/webp;base64,";
++  const path = "art/" + file + ".webp";
++  const src = process.argv[3] === "--hosted"
++    ? "./" + path
++    : prefix + read("../public/" + path, "base64");
++  html = html.replace(prefix + tag, src);
++}
+ html = html.replace(
+   "<main>",
+   "<!--\n" +
+@@ -71,4 +79,21 @@ html = html.replace(
+     "\n-->\n<main>",
+ );
+ mkdirSync(output, { recursive: true });
++const [boot, rest] = html.split("// RENDERER");
++const [renderer, footer] = rest.split("</script>");
++if (process.argv[3] === "--hosted") {
++  const hash = createHash("sha256").update(renderer).digest("hex").slice(0, 16);
++  const path = "assets/journey-" + hash + ".js";
++  writeFileSync(join(output, path), renderer);
++  html = boot + `
++    if (gl) {
++      const script = document.createElement("script");
++      script.src = "./${path}";
++      script.onerror = stillGreeting;
++      document.head.appendChild(script);
++    } else stillGreeting();
++  </script>` + footer;
++} else {
++  html = boot + "if (!gl) stillGreeting(); else {" + renderer + "}</script>" + footer;
++}
+ writeFileSync(join(output, "index.html"), html);
+diff --git a/descent/edition.mjs b/descent/edition.mjs
+index 987a9dd..d40c1c0 100644
+--- a/descent/edition.mjs
++++ b/descent/edition.mjs
+@@ -10,7 +10,7 @@ await build({
+   base: process.env.JOYMASS_BASE || "/",
+   build: { outDir, rolldownOptions: { input: ["create/index.html"] } },
+ });
+-execFileSync(process.execPath, ["descent/build.mjs", outDir]);
++execFileSync(process.execPath, ["descent/build.mjs", outDir, "--hosted"]);
+ const html = readFileSync(join(outDir, "index.html"), "utf8");
+ const script = html
+   .match(/<script>([\s\S]+?)<\/script>/)[1]
+diff --git a/descent/letter.css b/descent/letter.css
+index 90d0747..f80acd4 100644
+--- a/descent/letter.css
++++ b/descent/letter.css
+@@ -152,3 +152,74 @@ header {
+     transition: none !important;
+   }
+ }
++
++#guide { white-space: nowrap }
++@media (pointer: coarse) {
++  header {
++    inset: max(10px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) auto max(5vw,env(safe-area-inset-left));
++  }
++  #sound,#letter button { min-height: 44px }
++  #guide { bottom: calc(7% + env(safe-area-inset-bottom)) }
++  .ending header strong { visibility: hidden }
++  .ending:not(.quiet) header { opacity: 1 }
++  .ending #sound { text-shadow: 0 1px 4px #000 }
++}
++@media (max-aspect-ratio: 1/1) {
++  strong { font-size: 14px }
++  h1,p,.faith {
++    left: 5%;
++    width: 90%;
++    text-align: center;
++    text-wrap: balance;
++    letter-spacing: -.02em;
++    font-size: clamp(21px,5.95vw,38px);
++    line-height: 1.28;
++  }
++  h1 { top: 48%; font-size: clamp(24px,6.9vw,42px) }
++  p,.faith { top: 33% }
++  #verse {
++    padding: 6vh 6vw max(4vh,env(safe-area-inset-bottom));
++    font-size: clamp(18px,5.1vw,30px);
++    text-wrap: balance;
++  }
++  #letter {
++    left: 8%;
++    width: 84%;
++    min-height: 100dvh;
++    justify-content: flex-start;
++    padding: calc(min(89vw,40.5dvh) + 5dvh) 0 calc(5dvh + env(safe-area-inset-bottom));
++    font-size: clamp(18px,4.7vw,23px);
++  }
++  #letter .merry { font-size: 2.32em }
++  #letter button { margin-top: 18px }
++}
++@media (orientation: landscape) and (max-height: 500px) {
++  #verse { font-size: 17px; padding-bottom: max(3vh,env(safe-area-inset-bottom)) }
++  #letter { font-size: 16px; padding-bottom: max(7vh,env(safe-area-inset-bottom)) }
++  #guide { bottom: 10% }
++}
++
++/* Static reading order for browsers without WebGL. */
++body:has(.still) { height: auto }
++main.still { position: relative; height: auto }
++.still :is(canvas,#track,#guide) { display: none }
++.still :is(h1,p,#verse) {
++  position: static;
++  display: flex;
++  flex-direction: column;
++  justify-content: center;
++  width: 100%;
++  min-height: 85svh;
++  padding: 8vw;
++  text-align: center;
++  background: linear-gradient(#03091555,#030915aa),url(./art/sky.webp) center/cover;
++}
++.still :is(h1 span,p span,#verse,#letter) { opacity: 1 }
++.still p { background-image: linear-gradient(#03091555,#030915bb),url(./art/hills.webp); background-position: 75% center }
++.still .faith { background-image: linear-gradient(#03091555,#030915aa),url(./art/overlook.webp); background-position: 26% center }
++.still #verse {
++  justify-content: flex-end;
++  padding-bottom: 6vh;
++  background-image: linear-gradient(transparent 45%,#030915dd),url(./art/manger.webp);
++}
++.still #letter { position: static; margin: auto; width: min(85%,32em); padding: 7vh 0 }
+diff --git a/descent/letter.js b/descent/letter.js
+index d262ccf..1538aa8 100644
+--- a/descent/letter.js
++++ b/descent/letter.js
+@@ -11,22 +11,49 @@ function renderBlessing() {
+ renderBlessing();
+ window.addEventListener("hashchange", renderBlessing);
+ let music;
+-$("sound").onclick = async () => {
++let soundPosition = 0;
++function updateSound(seconds) {
++  if (music?.playing && !document.hidden)
++    music.gain.follow(seconds, soundPosition);
++  soundPosition = seconds;
++}
++
++let fadeTimer;
++function audioUnavailable() {
++  if (music) music.playing = false;
++  $("sound").setAttribute("aria-pressed", "false");
++  $("soundLabel").textContent = "Audio unavailable";
++}
++
++function syncSound() {
++  if (!music) return;
++  const { ctx, gain, playing } = music;
++  clearTimeout(fadeTimer);
++  gain.gain.setTargetAtTime(
++    playing ? 0.48 : 0,
++    ctx.currentTime,
++    playing ? 0.15 : 0.032,
++  );
++  if (document.hidden) {
++    ctx.suspend().catch(audioUnavailable);
++  } else if (playing) {
++    ctx.resume().catch(audioUnavailable);
++  } else {
++    fadeTimer = setTimeout(() => ctx.suspend().catch(audioUnavailable), 240);
++  }
++}
++document.addEventListener("visibilitychange", syncSound);
++$("sound").onclick = () => {
+   try {
+     if (!music) {
+       const ctx = new AudioContext();
+       music = { ctx, gain: arrange(ctx), playing: false };
+     }
+-    await music.ctx.resume();
+     music.playing = !music.playing;
+-    music.gain.gain.setTargetAtTime(
+-      music.playing ? 0.48 : 0,
+-      music.ctx.currentTime,
+-      0.28,
+-    );
++    syncSound();
+     $("sound").setAttribute("aria-pressed", String(music.playing));
+     $("soundLabel").textContent = music.playing ? "Sound on" : "Sound off";
+   } catch {
+-    $("soundLabel").textContent = "Audio unavailable";
++    audioUnavailable();
+   }
+ };
+diff --git a/descent/page.html b/descent/page.html
+index 248a85f..7882135 100644
+--- a/descent/page.html
++++ b/descent/page.html
+@@ -1,6 +1,6 @@
+ <!doctype html>
+ <html lang="en"><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Joymass · The road to Bethlehem</title>
+-<meta name="viewport" content="width=device-width,initial-scale=1">
++<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <style>
+ @font-face{font-family:book;src:url(data:font/woff2;base64,REGULAR_FONT)}
+ @font-face{font-family:book;font-style:italic;src:url(data:font/woff2;base64,ITALIC_FONT)}
+@@ -50,7 +50,7 @@ LETTER_CSS
+ <header><strong>JOYMASS</strong>
+ <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-8v6"/></svg><span id="soundLabel">Sound off</span></button>
+ </header>
+-<div id="guide">SCROLL TO FOLLOW</div>
++<div id="guide"><span id="follow">SCROLL TO FOLLOW</span></div>
+ <div id="notice" role="status"></div>
+ <div id="track"></div>
+ </main>
+diff --git a/descent/player.js b/descent/player.js
+index 211b43c..c41e998 100644
+--- a/descent/player.js
++++ b/descent/player.js
+@@ -16,12 +16,17 @@ const gl = canvas.getContext("webgl", {
+ function message(s) {
+   $("notice").textContent = s;
+ }
+-if (!gl) {
+-  message(
+-    "Enable hardware acceleration in Chrome or Edge and reopen this study.",
+-  );
+-  throw Error("WebGL unavailable");
++LETTER_SOURCE;
++function stillGreeting() {
++  main.classList.add("still");
++  letter.inert = false;
++  $("replay").onclick = () => scrollTo(0, 0);
++  const preview = new URLSearchParams(location.hash.slice(1)).get("preview");
++  if (preview === "blessing" || location.hash === "#blessing")
++    letter.scrollIntoView();
++  else if (location.hash === "#nativity") $("verse").scrollIntoView();
+ }
++// RENDERER
+ function program(vertex, frag) {
+   const obj = gl.createProgram();
+   for (const [type, src] of [
+@@ -110,6 +115,7 @@ town.onerror = () =>
+   message(
+     "The landscape could not be decoded. Try a recent version of Chrome or Edge.",
+   );
++town.fetchPriority = "high";
+ town.src = "data:image/webp;base64,SCENERY";
+ // Foreground and midground are projected independently.
+ texture(gl.TEXTURE5, gl.CLAMP_TO_EDGE);
+@@ -194,6 +200,8 @@ art.onload = () => {
+   gl.bindTexture(gl.TEXTURE_2D, cloudMap);
+   artReady = true;
+ };
++art.fetchPriority = "low";
++art.onerror = () => message("The engraving could not load. Your letter is below.");
+ art.src = "data:image/webp;base64,PRINT_IMAGE";
+ let cw, ch;
+ texture(gl.TEXTURE6, gl.CLAMP_TO_EDGE);
+@@ -205,10 +213,13 @@ gl.texImage2D(
+   gl.UNSIGNED_BYTE,
+   ridgeMatte(),
+ );
++const touch = matchMedia("(pointer: coarse)");
++$("follow").textContent = touch.matches ? "SWIPE UP TO FOLLOW" : "SCROLL TO FOLLOW";
++const vertical = matchMedia("(max-aspect-ratio: 1/1)");
+ function sizeClouds() {
+   const factor = Math.min(
+     1,
+-    Math.sqrt(165000 / (canvas.width * canvas.height)),
++    Math.sqrt((touch.matches ? 70000 : 165000) / (canvas.width * canvas.height)),
+   );
+   cw = Math.round(canvas.width * factor);
+   ch = Math.round(canvas.height * factor);
+@@ -237,13 +248,14 @@ function sizeClouds() {
+   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+ }
+ 
+-LETTER_SOURCE;
+ function fit() {
+   const scale = Math.min(
+     devicePixelRatio,
+     1.5,
+-    Math.sqrt(2200000 / (innerWidth * innerHeight)),
++    Math.sqrt((touch.matches ? 850000 : 2200000) / (innerWidth * innerHeight)),
+   );
++  if (canvas.width === Math.floor(innerWidth * scale) &&
++      canvas.height === Math.floor(innerHeight * scale)) return;
+   canvas.width = innerWidth * scale;
+   canvas.height = innerHeight * scale;
+   sizeClouds();
+@@ -282,8 +294,11 @@ function play() {
+ const arrivalTime = 19,
+   overlookTime = 35,
+   duration = 61;
++// A collapsing browser toolbar must not move the viewer through the story.
++let viewportWidth = innerWidth;
++let journeyHeight = innerHeight;
+ function scrollRange() {
+-  return innerHeight * 14.1;
++  return journeyHeight * (vertical.matches ? 9 : 14.1);
+ }
+ let overflow = 0;
+ function measureLetter() {
+@@ -293,8 +308,14 @@ function measureLetter() {
+ measureLetter();
+ new ResizeObserver(measureLetter).observe(letter);
+ window.addEventListener("resize", () => {
++  const offset = Math.max(0, scrollY - scrollRange());
++  const reframe = viewportWidth !== innerWidth || !touch.matches;
++  if (reframe) {
++    journeyHeight = innerHeight;
++    viewportWidth = innerWidth;
++  }
+   measureLetter();
+-  if (t > 0.01 && !auto) scrollTo(0, t * scrollRange());
++  if (reframe && t > 0.01 && !auto) scrollTo(0, t * scrollRange() + Math.min(offset, overflow));
+ });
+ $("replay").onclick = () => {
+   restart();
+@@ -312,7 +333,12 @@ function followShortcut() {
+ }
+ followShortcut();
+ window.addEventListener("hashchange", followShortcut);
+-onwheel = ontouchstart = () => setPlay(false);
++onwheel = () => setPlay(false);
++window.addEventListener("touchstart", () => {
++  setPlay(false);
++  idle = 0;
++  main.classList.remove("quiet");
++}, { passive: true });
+ onkeydown = (e) => {
+   if (e.key.toLowerCase() === "h") main.classList.toggle("clean");
+   if (e.key === "Escape") main.classList.remove("clean");
+@@ -344,19 +370,24 @@ history.scrollRestoration = "manual";
+ const stanzas = [...letter.querySelectorAll("[data-entry]")];
+ const phrases = [...document.querySelectorAll("h1 span,p span")];
+ function frame(now) {
++  requestAnimationFrame(frame);
++  const range = scrollRange();
++  const goal = Math.min(1, Math.max(0, scrollY / range));
++  const resting = !auto && Math.abs(goal - t) < .0001 && idle > 1 && age > 4.6;
++  // Keep input responsive and lower GPU work while reading.
++  if (document.hidden || (resting && now - last < (reduced.matches ? 100 : 40))) return;
+   const dt = Math.max(0, Math.min(0.24, (now - last) * 0.001));
+   last = now;
+   age += dt;
+   idle += dt;
+   const still = reduced.matches;
+-  const range = scrollRange();
+   if (auto) {
+     if (still || age > 4.6 || t > 0.001) t = Math.min(1, t + dt / duration);
+     scrollTo(0, range * t);
+     if (t >= 1) setPlay(false);
+   } else
+     t +=
+-      (Math.min(1, scrollY / range) - t) * (still ? 1 : 1 - Math.exp(-dt * 8));
++      (goal - t) * (still ? 1 : 1 - Math.exp(-dt * 8));
+   main.classList.toggle("quiet", idle > 3 && t > 0.02);
+   px += (mx - px) * dt * 3;
+   py += (my - py) * dt * 3;
+@@ -371,6 +402,9 @@ function frame(now) {
+       )
+     : 0;
+   const seconds = t * duration;
++  updateSound(seconds);
++  const portrait = vertical.matches;
++  const extra = Math.min(overflow, Math.max(0, scrollY - range));
+   const leave = stableReady ? smooth(35.1, 40.3, seconds) : 0;
+   const opening = stableReady ? smooth(38.25, 43, seconds) : 0;
+   const approachLight = smooth(40.75, 46.7, seconds);
+@@ -420,8 +454,8 @@ function frame(now) {
+       rise +
+       0.043 * tilt -
+       0.012 * close;
+-  const townX = baseTownX - shift * 0.272;
+-  const townY = baseTownY - shift * 0.86;
++  const townX = baseTownX - shift * 0.272 - (portrait ? .115 : 0);
++  const townY = baseTownY - shift * 0.86 - (portrait ? .072 : 0);
+   const width =
+     Math.max(1.01, 1.78 / aspect) *
+     (still ? 1.14 : 1.018 + 0.21 * approach + 0.148 * close);
+@@ -429,7 +463,7 @@ function frame(now) {
+   const cloudWeight = still
+     ? 0
+     : smooth(0.08, 0.32, descent) * (1 - smooth(0.56, 0.86, descent));
+-  const initialX =
++  const initialX = (portrait ? .57 : 1) * (
+     (still
+       ? 0.265
+       : 0.267 * smooth(0.12, 0.83, descent) -
+@@ -437,7 +471,7 @@ function frame(now) {
+         0.051 * pan -
+         0.014 * close) *
+       aspect +
+-    sway * 0.4;
++    sway * 0.4);
+   const initialY = still
+     ? 0.259
+     : 0.163 +
+@@ -459,10 +493,11 @@ function frame(now) {
+   const peak = topOffset + 0.213 * plateH;
+   const landing = 0.5 - Math.max(0.092, peak - 0.09);
+   const tiltToStar = still ? 0 : 0.157 * Math.sin(Math.PI * leave);
+-  const printWidth = Math.min(0.94, 1.79 / aspect);
++  // In portrait the engraving sits above the letter and scrolls with it.
++  const printWidth = portrait ? Math.min(1.78, .81 / aspect) : Math.min(0.94, 1.79 / aspect);
+   const printHeight = (printWidth * aspect) / 2;
+-  const printLeft = 0.73 - 0.703 * printWidth;
+-  const printTop = 0.515 - 0.5 * printHeight;
++  const printLeft = (portrait ? .5 : .73) - 0.703 * printWidth;
++  const printTop = portrait ? .042 - extra / innerHeight : 0.515 - 0.5 * printHeight;
+   const starX = printLeft + 0.518 * printWidth;
+   const starY = printTop + 0.158 * printHeight;
+   const lightX = initialX * (1 - leave) + aspect * (starX - 0.5) * finalLight;
+@@ -476,7 +511,7 @@ function frame(now) {
+   const roadHeight = (roadWidth * aspect) / 1.777;
+   // Track left behind the overlook. The close plane has a larger baseline
+   // than the valley. Project it without stretching the shepherd on wider screens.
+-  const ridgeHeight = 1.145 - 0.113 * pan + 0.045 * close;
++  const ridgeHeight = (portrait ? .72 : 1) * (1.145 - 0.113 * pan + 0.045 * close);
+   const ridgeWidth = (ridgeHeight * 1.777) / aspect;
+   const focusX = 0.188 + 0.012 * tilt - 0.018 * close;
+   const ridgeX =
+@@ -484,7 +519,7 @@ function frame(now) {
+     (1 - pan) * 0.42 * ridgeWidth +
+     (sway * 1.82) / aspect -
+     shift * 0.69;
+-  const ridgeY = -0.036 - 0.075 * (1 - pan) + rise * 2.1 - shift * 0.96;
++  const ridgeY = (portrait ? -.09 : -.036) - 0.075 * (1 - pan) + rise * 2.1 - shift * 0.96;
+   const brightness = still
+     ? 1
+     : intro *
+@@ -539,11 +574,13 @@ function frame(now) {
+   gl.uniform1i(sky.u.noiseTex, 0);
+   gl.uniform1f(sky.u.brightness, brightness);
+   gl.drawArrays(gl.TRIANGLES, 0, 3);
+-  gl.enable(gl.BLEND);
+-  gl.blendFunc(gl.ONE, gl.ONE);
+-  begin(dots, stars, 4);
+-  gl.uniform1f(dots.u.density, canvas.width / innerWidth);
+-  gl.drawArrays(gl.POINTS, 0, points.length / 4);
++  if (finalLight < 1) {
++    gl.enable(gl.BLEND);
++    gl.blendFunc(gl.ONE, gl.ONE);
++    begin(dots, stars, 4);
++    gl.uniform1f(dots.u.density, canvas.width / innerWidth);
++    gl.drawArrays(gl.POINTS, 0, points.length / 4);
++  }
+   const reveal = [
+     still ? 1 : smooth(1.25, 2.8, age),
+     still ? 1 : smooth(2.1, 3.9, age),
+@@ -566,7 +603,6 @@ function frame(now) {
+   $("verse").style.opacity = scripture;
+   letter.style.opacity = still ? letterIn : smooth(55.4, 56.5, seconds);
+   letter.inert = letterIn < 0.75;
+-  const extra = Math.min(overflow, Math.max(0, scrollY - range));
+   letter.style.transform = "translateY(" + -extra + "px)";
+   for (const item of stanzas) {
+     const start = Number(item.dataset.entry);
+@@ -576,6 +612,5 @@ function frame(now) {
+   }
+   $("guide").style.visibility = t > 0.05 ? "hidden" : "visible";
+   $("track").style.width = 100 * t + "%";
+-  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+diff --git a/public/_headers b/public/_headers
+index 3e12276..b17823c 100644
+--- a/public/_headers
++++ b/public/_headers
+@@ -5,3 +5,5 @@
+   Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+ /assets/*
+   Cache-Control: public, max-age=31536000, immutable
++/art/*
++  Cache-Control: public, max-age=3600
+diff --git a/src/arrangement.ts b/src/arrangement.ts
+index 15f37a7..eb440e7 100644
+--- a/src/arrangement.ts
++++ b/src/arrangement.ts
+@@ -35,46 +35,131 @@ const melody = [
+ const chords = [
+   0, 0, 0, 0, 7, 7, 0, 0, 5, 5, 0, 0, 5, 5, 0, 0, 7, 7, 0, 0, 0, 7, 0, 0,
+ ];
++// The score runs on the audio clock. Only the ambience follows scroll position.
+ export function arrange(ctx: AudioContext) {
+-  const beat = 0.39,
+-    rate = ctx.sampleRate;
+-  const buf = ctx.createBuffer(1, Math.ceil(150 * beat * rate), rate),
+-    data = buf.getChannelData(0);
+-  function note(pitch: number, start: number, amp: number) {
+-    const step = (2 * Math.PI * 261.626 * 2 ** (pitch / 12)) / rate;
+-    for (
+-      let i = 0, j = Math.round(start * beat * rate);
+-      i < rate * 4 && j < data.length;
+-      i++, j++
+-    ) {
+-      const t = i / rate,
+-        x = i * step;
+-      data[j] +=
+-        amp *
+-        (1 - Math.exp(-t * 32)) *
+-        Math.exp(-1.45 * t) *
+-        (Math.sin(x) +
+-          0.32 * Math.sin(2.001 * x) +
+-          0.12 * Math.sin(3 * x) +
+-          0.16 * Math.sin(0.998 * x));
+-    }
++  const bus = ctx.createGain();
++  bus.gain.value = 0;
++  bus.connect(ctx.destination);
++  const piano = ctx.createPeriodicWave([0, 0, 0, 0], [0, 1, 0.26, 0.075]);
++
++  function strike(
++    hz: number,
++    time: number,
++    level: number,
++    decay: number,
++    keys = false,
++  ) {
++    const voice = ctx.createOscillator();
++    if (keys) voice.setPeriodicWave(piano);
++    voice.frequency.value = hz;
++    const env = ctx.createGain();
++    env.gain.setValueAtTime(0, time);
++    env.gain.linearRampToValueAtTime(level, time + 0.035);
++    env.gain.exponentialRampToValueAtTime(0.00001, time + decay);
++    voice.connect(env).connect(bus);
++    voice.start(time);
++    voice.stop(time + decay);
+   }
+-  let time = 0;
+-  for (const [n, d] of melody) {
+-    note(n, time, 0.24);
+-    time += d;
++
++  const score: number[][] = [];
++  let beat = 0;
++  for (const [n, duration] of melody) {
++    score.push([beat, n, 0.235]);
++    beat += duration;
+   }
+   chords.forEach((n, i) => {
+-    note(n - 24, i * 6, 0.105);
+-    note(n - 17, i * 6 + 2, 0.065);
+-    note(n - 8, i * 6 + 4, 0.05);
++    score.push(
++      [6 * i, n - 24, 0.115],
++      [6 * i + 2, n - 17, 0.065],
++      [6 * i + 4, n - 8, 0.052],
++    );
+   });
+-  const source = ctx.createBufferSource(),
+-    gain = ctx.createGain();
+-  source.buffer = buf;
+-  source.loop = true;
+-  gain.gain.value = 0;
+-  source.connect(gain).connect(ctx.destination);
+-  source.start();
+-  return gain;
++  score.sort((a, b) => a[0] - b[0]);
++
++  // Queue a short phrase ahead instead of synthesising a minute of PCM on tap.
++  let start = ctx.currentTime + 0.04;
++  let index = 0;
++  function schedule() {
++    while (true) {
++      const [at, key, volume] = score[index];
++      const when = start + at * 0.39;
++      if (when > ctx.currentTime + 2) break;
++      if (when >= ctx.currentTime - 0.02)
++        strike(261.626 * 2 ** (key / 12), when, volume, 5.8, true);
++      if (++index === score.length) {
++        index = 0;
++        start += (beat + 6) * 0.39;
++      }
++    }
++  }
++  let timer: number | undefined;
++  function syncClock() {
++    window.clearInterval(timer);
++    if (ctx.state === "running") {
++      schedule();
++      timer = window.setInterval(schedule, 550);
++    }
++  }
++  ctx.addEventListener("statechange", syncClock);
++  syncClock();
++
++  const wind = ctx.createGain();
++  wind.gain.value = 0;
++  wind.connect(bus);
++  const noise = ctx.createBuffer(2, 32000, 8000);
++  for (let channel = 0; channel < 2; channel++) {
++    const samples = noise.getChannelData(channel);
++    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
++  }
++  const breeze = ctx.createBufferSource();
++  breeze.buffer = noise;
++  breeze.loop = true;
++  const air = ctx.createBiquadFilter();
++  air.type = "bandpass";
++  air.frequency.value = 330;
++  air.Q.value = 1.2;
++  const gust = ctx.createOscillator();
++  gust.frequency.value = 0.085;
++  const depth = ctx.createGain();
++  depth.gain.value = 95;
++  gust.connect(depth).connect(air.frequency);
++  breeze.connect(air).connect(wind);
++  gust.start();
++  breeze.start();
++
++  const cues = [
++    [14, 392],
++    [39, 261.63],
++    [55, 523.25],
++  ];
++  let lastBell = -Infinity;
++  let level = 0;
++  function follow(seconds: number, previous: number) {
++    const now = ctx.currentTime;
++    const target =
++      seconds < 13
++        ? 0.046
++        : seconds < 36
++          ? 0.026
++          : seconds < 42
++            ? 0.036
++            : 0.004;
++    if (level !== target) {
++      wind.gain.setTargetAtTime(target, now, 0.9);
++      level = target;
++    }
++    // Sound one toll on a forward crossing. Ignore seeks and scroll jitter.
++    if (seconds <= previous || seconds - previous > 4 || now - lastBell < 5)
++      return;
++    for (const [cue, hz] of cues) {
++      if (previous < cue && seconds >= cue) {
++        lastBell = now;
++        strike(0.5 * hz, now, 0.047, 7);
++        strike(hz, now, 0.075, 6);
++        strike(2.006 * hz, now, 0.032, 4.5);
++        strike(2.702 * hz, now, 0.012, 2.2);
++      }
++    }
++  }
++  return Object.assign(bus, { follow });
+ }
+diff --git a/src/shared.tsx b/src/shared.tsx
+index ef630de..b3a916b 100644
+--- a/src/shared.tsx
++++ b/src/shared.tsx
+@@ -7,7 +7,7 @@ import type { Greeting } from "./greeting";
+ export function Brand() {
+   return (
+     <div className="brand">
+-      <img alt="" src="/star.svg" />
++      <img alt="" src={import.meta.env.BASE_URL + "star.svg"} />
+       Joymass
+     </div>
+   );
+diff --git a/src/style.css b/src/style.css
+index 0930b87..5e2f8c3 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -429,3 +429,20 @@ form p {
+     margin: 0;
+   }
+ }
++
++.creator section, .creator form { min-width: 0 }
++.creator article { overflow-wrap: anywhere }
++@media (max-width: 820px), (max-aspect-ratio: 1/1) {
++  .creator {
++    flex-direction: column;
++    padding: 24px 6vw calc(32px + env(safe-area-inset-bottom));
++    gap: 30px;
++    background-attachment: scroll;
++  }
++  .creator > .brand { position: static }
++  .creator form,.creator section,.creator > .brand { width: min(100%,510px) }
++  .creator h1 { font-size: clamp(32px,8vw,43px) }
++  .creator .actions { gap: 4px 18px }
++  .creator .actions > * { display: inline-flex; align-items: center; min-height: 44px }
++  .creator article { font-size: 19px }
++}
+diff --git a/tests/mobile.mjs b/tests/mobile.mjs
+new file mode 100644
+index 0000000..cc80954
+--- /dev/null
++++ b/tests/mobile.mjs
+@@ -0,0 +1,117 @@
++import { chromium } from "playwright";
++import assert from "node:assert/strict";
++const browser = await chromium.launch({
++  executablePath: process.env.CHROME || "/usr/bin/chromium",
++  args: ["--enable-unsafe-swiftshader"],
++});
++const base = process.env.URL_BASE || "http://localhost:3000";
++const errors = [];
++try {
++  const phone = await browser.newPage({
++    viewport: { width: 390, height: 844 },
++    hasTouch: true,
++    isMobile: true,
++    deviceScaleFactor: 3,
++    reducedMotion: "reduce",
++  });
++  phone.setDefaultTimeout(60000);
++  phone.on("pageerror", (error) => errors.push(error.message));
++  phone.on("response", (r) => {
++    if (r.status() >= 400) errors.push(r.url());
++  });
++  await phone.goto(base + "/create/");
++  await phone.locator("input").first().fill("Anna");
++  await phone.locator("input").last().fill("James");
++  const note = "A Christmas memory for you. ".repeat(10).trim();
++  await phone.locator("textarea").fill(note);
++  await phone.locator(".gold").tap();
++  const url = await phone.locator("#link").inputValue();
++  const fits = () =>
++    phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
++  assert(await fits());
++  await phone.goto(url);
++  await phone.waitForFunction(
++    () =>
++      typeof artReady !== "undefined" &&
++      ready &&
++      roadReady &&
++      stableReady &&
++      artReady,
++  );
++  assert(await fits());
++  assert.equal(
++    await phone.locator("#follow").textContent(),
++    "SWIPE UP TO FOLLOW",
++  );
++  assert(
++    await phone.evaluate(
++      () => canvas.width * canvas.height <= 850000 && !music,
++    ),
++  );
++  await phone.tap("#sound");
++  await phone.waitForFunction(
++    () => music?.playing && music.ctx.state === "running",
++  );
++  await phone.tap("#sound");
++  await phone.waitForFunction(() => music.ctx.state === "suspended");
++  const session = await phone.context().newCDPSession(phone);
++  const finger = (type, y) =>
++    session.send("Input.dispatchTouchEvent", {
++      type,
++      touchPoints: y ? [{ x: 180, y }] : [],
++    });
++  await finger("touchStart", 560);
++  for (const y of [505, 440, 375, 310, 245]) await finger("touchMove", y);
++  await phone.waitForTimeout(180);
++  await finger("touchEnd");
++  console.log("Swipe", await phone.evaluate(() => scrollY));
++  await phone.waitForFunction(() => t > 0.01);
++  await phone.evaluate(() => scrollTo(0, scrollRange() * 0.45));
++  await phone.waitForFunction(() => Math.abs(t - 0.45) < 0.002);
++  await phone.setViewportSize({ width: 390, height: 765 });
++  await phone.waitForFunction(
++    () => innerHeight === 765 && Math.abs(t - 0.45) < 0.002,
++  );
++  await phone.setViewportSize({ width: 844, height: 390 });
++  await phone.waitForFunction(
++    () => innerWidth === 844 && Math.abs(t - 0.45) < 0.002,
++  );
++  for (const [width, height] of [
++    [844, 390],
++    [320, 568],
++    [430, 932],
++    [768, 1024],
++  ]) {
++    console.log(width, height);
++    await phone.setViewportSize({ width, height });
++    await phone.waitForFunction((w) => viewportWidth === w, width);
++    await phone.evaluate(() => scrollTo(0, document.body.scrollHeight));
++    await phone.waitForFunction(
++      () =>
++        t > 0.998 &&
++        !letter.inert &&
++        $("replay").getBoundingClientRect().bottom <= innerHeight + 1,
++    );
++    assert(await fits());
++    assert.equal(await phone.locator("#note").textContent(), note);
++    assert(
++      await phone.evaluate(
++        () => letter.scrollWidth <= letter.clientWidth + 1 && !gl.getError(),
++      ),
++    );
++  }
++  await phone.tap("#replay");
++  await phone.waitForFunction(() => t < 0.01);
++  await phone.addInitScript(() => {
++    HTMLCanvasElement.prototype.getContext = () => null;
++  });
++  await phone.reload();
++  await phone.waitForSelector(".still #letter");
++  assert.equal(await phone.locator("#note").textContent(), note);
++  assert.deepEqual(errors, []);
++  console.log(
++    "Touch scroll, sound, resize, rotation, letter, creator, replay and WebGL fallback passed",
++  );
++} finally {
++  await browser.close();
++}

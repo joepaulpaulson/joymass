@@ -429,3 +429,20 @@ form p {
     margin: 0;
   }
 }
+
+.creator section, .creator form { min-width: 0 }
+.creator article { overflow-wrap: anywhere }
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  .creator {
+    flex-direction: column;
+    padding: 24px 6vw calc(32px + env(safe-area-inset-bottom));
+    gap: 30px;
+    background-attachment: scroll;
+  }
+  .creator > .brand { position: static }
+  .creator form,.creator section,.creator > .brand { width: min(100%,510px) }
+  .creator h1 { font-size: clamp(32px,8vw,43px) }
+  .creator .actions { gap: 4px 18px }
+  .creator .actions > * { display: inline-flex; align-items: center; min-height: 44px }
+  .creator article { font-size: 19px }
+}

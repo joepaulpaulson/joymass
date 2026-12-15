@@ -152,3 +152,74 @@ header {
     transition: none !important;
   }
 }
+
+#guide { white-space: nowrap }
+@media (pointer: coarse) {
+  header {
+    inset: max(10px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) auto max(5vw,env(safe-area-inset-left));
+  }
+  #sound,#letter button { min-height: 44px }
+  #guide { bottom: calc(7% + env(safe-area-inset-bottom)) }
+  .ending header strong { visibility: hidden }
+  .ending:not(.quiet) header { opacity: 1 }
+  .ending #sound { text-shadow: 0 1px 4px #000 }
+}
+@media (max-aspect-ratio: 1/1) {
+  strong { font-size: 14px }
+  h1,p,.faith {
+    left: 5%;
+    width: 90%;
+    text-align: center;
+    text-wrap: balance;
+    letter-spacing: -.02em;
+    font-size: clamp(21px,5.95vw,38px);
+    line-height: 1.28;
+  }
+  h1 { top: 48%; font-size: clamp(24px,6.9vw,42px) }
+  p,.faith { top: 33% }
+  #verse {
+    padding: 6vh 6vw max(4vh,env(safe-area-inset-bottom));
+    font-size: clamp(18px,5.1vw,30px);
+    text-wrap: balance;
+  }
+  #letter {
+    left: 8%;
+    width: 84%;
+    min-height: 100dvh;
+    justify-content: flex-start;
+    padding: calc(min(89vw,40.5dvh) + 5dvh) 0 calc(5dvh + env(safe-area-inset-bottom));
+    font-size: clamp(18px,4.7vw,23px);
+  }
+  #letter .merry { font-size: 2.32em }
+  #letter button { margin-top: 18px }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #verse { font-size: 17px; padding-bottom: max(3vh,env(safe-area-inset-bottom)) }
+  #letter { font-size: 16px; padding-bottom: max(7vh,env(safe-area-inset-bottom)) }
+  #guide { bottom: 10% }
+}
+
+/* Static reading order for browsers without WebGL. */
+body:has(.still) { height: auto }
+main.still { position: relative; height: auto }
+.still :is(canvas,#track,#guide) { display: none }
+.still :is(h1,p,#verse) {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 85svh;
+  padding: 8vw;
+  text-align: center;
+  background: linear-gradient(#03091555,#030915aa),url(./art/sky.webp) center/cover;
+}
+.still :is(h1 span,p span,#verse,#letter) { opacity: 1 }
+.still p { background-image: linear-gradient(#03091555,#030915bb),url(./art/hills.webp); background-position: 75% center }
+.still .faith { background-image: linear-gradient(#03091555,#030915aa),url(./art/overlook.webp); background-position: 26% center }
+.still #verse {
+  justify-content: flex-end;
+  padding-bottom: 6vh;
+  background-image: linear-gradient(transparent 45%,#030915dd),url(./art/manger.webp);
+}
+.still #letter { position: static; margin: auto; width: min(85%,32em); padding: 7vh 0 }

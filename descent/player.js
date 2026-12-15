@@ -16,12 +16,17 @@ const gl = canvas.getContext("webgl", {
 function message(s) {
   $("notice").textContent = s;
 }
-if (!gl) {
-  message(
-    "Enable hardware acceleration in Chrome or Edge and reopen this study.",
-  );
-  throw Error("WebGL unavailable");
+LETTER_SOURCE;
+function stillGreeting() {
+  main.classList.add("still");
+  letter.inert = false;
+  $("replay").onclick = () => scrollTo(0, 0);
+  const preview = new URLSearchParams(location.hash.slice(1)).get("preview");
+  if (preview === "blessing" || location.hash === "#blessing")
+    letter.scrollIntoView();
+  else if (location.hash === "#nativity") $("verse").scrollIntoView();
 }
+// RENDERER
 function program(vertex, frag) {
   const obj = gl.createProgram();
   for (const [type, src] of [
@@ -110,6 +115,7 @@ town.onerror = () =>
   message(
     "The landscape could not be decoded. Try a recent version of Chrome or Edge.",
   );
+town.fetchPriority = "high";
 town.src = "data:image/webp;base64,SCENERY";
 // Foreground and midground are projected independently.
 texture(gl.TEXTURE5, gl.CLAMP_TO_EDGE);
@@ -194,6 +200,8 @@ art.onload = () => {
   gl.bindTexture(gl.TEXTURE_2D, cloudMap);
   artReady = true;
 };
+art.fetchPriority = "low";
+art.onerror = () => message("The engraving could not load. Your letter is below.");
 art.src = "data:image/webp;base64,PRINT_IMAGE";
 let cw, ch;
 texture(gl.TEXTURE6, gl.CLAMP_TO_EDGE);
@@ -205,10 +213,13 @@ gl.texImage2D(
   gl.UNSIGNED_BYTE,
   ridgeMatte(),
 );
+const touch = matchMedia("(pointer: coarse)");
+$("follow").textContent = touch.matches ? "SWIPE UP TO FOLLOW" : "SCROLL TO FOLLOW";
+const vertical = matchMedia("(max-aspect-ratio: 1/1)");
 function sizeClouds() {
   const factor = Math.min(
     1,
-    Math.sqrt(165000 / (canvas.width * canvas.height)),
+    Math.sqrt((touch.matches ? 70000 : 165000) / (canvas.width * canvas.height)),
   );
   cw = Math.round(canvas.width * factor);
   ch = Math.round(canvas.height * factor);
@@ -237,13 +248,14 @@ function sizeClouds() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
 
-LETTER_SOURCE;
 function fit() {
   const scale = Math.min(
     devicePixelRatio,
     1.5,
-    Math.sqrt(2200000 / (innerWidth * innerHeight)),
+    Math.sqrt((touch.matches ? 850000 : 2200000) / (innerWidth * innerHeight)),
   );
+  if (canvas.width === Math.floor(innerWidth * scale) &&
+      canvas.height === Math.floor(innerHeight * scale)) return;
   canvas.width = innerWidth * scale;
   canvas.height = innerHeight * scale;
   sizeClouds();
@@ -282,8 +294,11 @@ function play() {
 const arrivalTime = 19,
   overlookTime = 35,
   duration = 61;
+// A collapsing browser toolbar must not move the viewer through the story.
+let viewportWidth = innerWidth;
+let journeyHeight = innerHeight;
 function scrollRange() {
-  return innerHeight * 14.1;
+  return journeyHeight * (vertical.matches ? 9 : 14.1);
 }
 let overflow = 0;
 function measureLetter() {
@@ -293,8 +308,14 @@ function measureLetter() {
 measureLetter();
 new ResizeObserver(measureLetter).observe(letter);
 window.addEventListener("resize", () => {
+  const offset = Math.max(0, scrollY - scrollRange());
+  const reframe = viewportWidth !== innerWidth || !touch.matches;
+  if (reframe) {
+    journeyHeight = innerHeight;
+    viewportWidth = innerWidth;
+  }
   measureLetter();
-  if (t > 0.01 && !auto) scrollTo(0, t * scrollRange());
+  if (reframe && t > 0.01 && !auto) scrollTo(0, t * scrollRange() + Math.min(offset, overflow));
 });
 $("replay").onclick = () => {
   restart();
@@ -312,7 +333,12 @@ function followShortcut() {
 }
 followShortcut();
 window.addEventListener("hashchange", followShortcut);
-onwheel = ontouchstart = () => setPlay(false);
+onwheel = () => setPlay(false);
+window.addEventListener("touchstart", () => {
+  setPlay(false);
+  idle = 0;
+  main.classList.remove("quiet");
+}, { passive: true });
 onkeydown = (e) => {
   if (e.key.toLowerCase() === "h") main.classList.toggle("clean");
   if (e.key === "Escape") main.classList.remove("clean");
@@ -344,19 +370,24 @@ history.scrollRestoration = "manual";
 const stanzas = [...letter.querySelectorAll("[data-entry]")];
 const phrases = [...document.querySelectorAll("h1 span,p span")];
 function frame(now) {
+  requestAnimationFrame(frame);
+  const range = scrollRange();
+  const goal = Math.min(1, Math.max(0, scrollY / range));
+  const resting = !auto && Math.abs(goal - t) < .0001 && idle > 1 && age > 4.6;
+  // Keep input responsive and lower GPU work while reading.
+  if (document.hidden || (resting && now - last < (reduced.matches ? 100 : 40))) return;
   const dt = Math.max(0, Math.min(0.24, (now - last) * 0.001));
   last = now;
   age += dt;
   idle += dt;
   const still = reduced.matches;
-  const range = scrollRange();
   if (auto) {
     if (still || age > 4.6 || t > 0.001) t = Math.min(1, t + dt / duration);
     scrollTo(0, range * t);
     if (t >= 1) setPlay(false);
   } else
     t +=
-      (Math.min(1, scrollY / range) - t) * (still ? 1 : 1 - Math.exp(-dt * 8));
+      (goal - t) * (still ? 1 : 1 - Math.exp(-dt * 8));
   main.classList.toggle("quiet", idle > 3 && t > 0.02);
   px += (mx - px) * dt * 3;
   py += (my - py) * dt * 3;
@@ -371,6 +402,9 @@ function frame(now) {
       )
     : 0;
   const seconds = t * duration;
+  updateSound(seconds);
+  const portrait = vertical.matches;
+  const extra = Math.min(overflow, Math.max(0, scrollY - range));
   const leave = stableReady ? smooth(35.1, 40.3, seconds) : 0;
   const opening = stableReady ? smooth(38.25, 43, seconds) : 0;
   const approachLight = smooth(40.75, 46.7, seconds);
@@ -420,8 +454,8 @@ function frame(now) {
       rise +
       0.043 * tilt -
       0.012 * close;
-  const townX = baseTownX - shift * 0.272;
-  const townY = baseTownY - shift * 0.86;
+  const townX = baseTownX - shift * 0.272 - (portrait ? .115 : 0);
+  const townY = baseTownY - shift * 0.86 - (portrait ? .072 : 0);
   const width =
     Math.max(1.01, 1.78 / aspect) *
     (still ? 1.14 : 1.018 + 0.21 * approach + 0.148 * close);
@@ -429,7 +463,7 @@ function frame(now) {
   const cloudWeight = still
     ? 0
     : smooth(0.08, 0.32, descent) * (1 - smooth(0.56, 0.86, descent));
-  const initialX =
+  const initialX = (portrait ? .57 : 1) * (
     (still
       ? 0.265
       : 0.267 * smooth(0.12, 0.83, descent) -
@@ -437,7 +471,7 @@ function frame(now) {
         0.051 * pan -
         0.014 * close) *
       aspect +
-    sway * 0.4;
+    sway * 0.4);
   const initialY = still
     ? 0.259
     : 0.163 +
@@ -459,10 +493,11 @@ function frame(now) {
   const peak = topOffset + 0.213 * plateH;
   const landing = 0.5 - Math.max(0.092, peak - 0.09);
   const tiltToStar = still ? 0 : 0.157 * Math.sin(Math.PI * leave);
-  const printWidth = Math.min(0.94, 1.79 / aspect);
+  // In portrait the engraving sits above the letter and scrolls with it.
+  const printWidth = portrait ? Math.min(1.78, .81 / aspect) : Math.min(0.94, 1.79 / aspect);
   const printHeight = (printWidth * aspect) / 2;
-  const printLeft = 0.73 - 0.703 * printWidth;
-  const printTop = 0.515 - 0.5 * printHeight;
+  const printLeft = (portrait ? .5 : .73) - 0.703 * printWidth;
+  const printTop = portrait ? .042 - extra / innerHeight : 0.515 - 0.5 * printHeight;
   const starX = printLeft + 0.518 * printWidth;
   const starY = printTop + 0.158 * printHeight;
   const lightX = initialX * (1 - leave) + aspect * (starX - 0.5) * finalLight;
@@ -476,7 +511,7 @@ function frame(now) {
   const roadHeight = (roadWidth * aspect) / 1.777;
   // Track left behind the overlook. The close plane has a larger baseline
   // than the valley. Project it without stretching the shepherd on wider screens.
-  const ridgeHeight = 1.145 - 0.113 * pan + 0.045 * close;
+  const ridgeHeight = (portrait ? .72 : 1) * (1.145 - 0.113 * pan + 0.045 * close);
   const ridgeWidth = (ridgeHeight * 1.777) / aspect;
   const focusX = 0.188 + 0.012 * tilt - 0.018 * close;
   const ridgeX =
@@ -484,7 +519,7 @@ function frame(now) {
     (1 - pan) * 0.42 * ridgeWidth +
     (sway * 1.82) / aspect -
     shift * 0.69;
-  const ridgeY = -0.036 - 0.075 * (1 - pan) + rise * 2.1 - shift * 0.96;
+  const ridgeY = (portrait ? -.09 : -.036) - 0.075 * (1 - pan) + rise * 2.1 - shift * 0.96;
   const brightness = still
     ? 1
     : intro *
@@ -539,11 +574,13 @@ function frame(now) {
   gl.uniform1i(sky.u.noiseTex, 0);
   gl.uniform1f(sky.u.brightness, brightness);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  begin(dots, stars, 4);
-  gl.uniform1f(dots.u.density, canvas.width / innerWidth);
-  gl.drawArrays(gl.POINTS, 0, points.length / 4);
+  if (finalLight < 1) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    begin(dots, stars, 4);
+    gl.uniform1f(dots.u.density, canvas.width / innerWidth);
+    gl.drawArrays(gl.POINTS, 0, points.length / 4);
+  }
   const reveal = [
     still ? 1 : smooth(1.25, 2.8, age),
     still ? 1 : smooth(2.1, 3.9, age),
@@ -566,7 +603,6 @@ function frame(now) {
   $("verse").style.opacity = scripture;
   letter.style.opacity = still ? letterIn : smooth(55.4, 56.5, seconds);
   letter.inert = letterIn < 0.75;
-  const extra = Math.min(overflow, Math.max(0, scrollY - range));
   letter.style.transform = "translateY(" + -extra + "px)";
   for (const item of stanzas) {
     const start = Number(item.dataset.entry);
@@ -576,6 +612,5 @@ function frame(now) {
   }
   $("guide").style.visibility = t > 0.05 ? "hidden" : "visible";
   $("track").style.width = 100 * t + "%";
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
