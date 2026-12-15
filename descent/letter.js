@@ -1,11 +1,7 @@
 // Reuse the creator's Unicode validation. Only plain text is ever inserted.
 const letter = document.getElementById("letter");
-let encodedGreeting = "";
 function renderBlessing() {
-  const url = new URL(location.href);
-  if (!url.hash && !url.search) url.hash = $("personal").textContent;
-  const values = read(url);
-  encodedGreeting = new URLSearchParams(values).toString();
+  const values = read(new URL(location.href));
   $("recipient").textContent = values.to || "friend";
   $("note").hidden = !values.message;
   $("note").textContent = values.message;

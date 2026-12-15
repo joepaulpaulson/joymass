@@ -12,23 +12,20 @@ h1,p{font:normal clamp(32px,6.25vh,92px)/1.14 book,Georgia,serif;letter-spacing:
 em{color:#ffe6b8}p{top:29%;left:11%;width:max-content;text-align:left;font-size:min(3.4vw,6vh)}
 .faith{top:24%;left:36%;font-size:min(2.65vw,4.9vh);line-height:1.22;text-align:center}
 h1 span,p span{display:block;opacity:0}
-header,nav,footer{position:absolute;display:flex;align-items:center;gap:18px}
+header{position:absolute;display:flex;align-items:center;gap:18px}
 header{inset:5vh 4vw auto;justify-content:space-between}
 strong{font:normal 17px book,serif;letter-spacing:.32em;color:#ffe5b6}
-nav{position:static;gap:14px}
 button{cursor:pointer;color:inherit;border:0;background:none;font:12px/1.3 system-ui;padding:10px 4px;display:flex;align-items:center;gap:9px}
 button:hover,button:focus-visible{color:#ffda99}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4}
-footer{bottom:4.5vh;left:4vw;right:4vw;justify-content:space-between}
 #guide{position:absolute;bottom:7%;left:50%;transform:translate(-50%);font:10px system-ui;letter-spacing:.3em;color:#f8e6bf}
 #guide:after{content:"";display:block;height:32px;width:1px;background:linear-gradient(#ebd29f,transparent);margin:12px auto -32px}
 #track{height:1px;position:absolute;bottom:0;left:0;background:#ebd3a4}
-header,footer,#guide{transition:opacity .5s}
-.quiet :is(header,footer,#guide){opacity:0}
-.quiet :is(header,footer):focus-within,.quiet :is(header,footer):hover{opacity:1}
+header,#guide{transition:opacity .5s}
+.quiet :is(header,#guide){opacity:0}
+.quiet header:focus-within,.quiet header:hover{opacity:1}
 #notice{position:absolute;bottom:14%;width:100%;text-align:center;font:15px system-ui;color:#ffc}
-#hide{font:italic 21px book}
-.clean :is(header,footer,#guide,h1,p,#track){display:none}
+.clean :is(header,#guide,h1,p,#track){display:none}
 LETTER_CSS
 </style>
 <main>
@@ -50,15 +47,10 @@ LETTER_CSS
 <div data-entry="58.92" id="closing">With love and prayers,<br><bdi id="sender"></bdi></div>
 <button data-entry="59.7" id="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5"/></svg>Experience again</button>
 </div></article>
-<header><strong>JOYMASS</strong><nav>
+<header><strong>JOYMASS</strong>
 <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-8v6"/></svg><span id="soundLabel">Sound off</span></button>
-<input type="file" accept="image/png,image/jpeg,image/webp" id="choose" hidden>
-<button id="load"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 18 5-5 4 4 4-6 5 6"/></svg>Use my sky</button>
-<button id="save" title="Save a standalone HTML copy with the current sky"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save offline</button>
-</nav></header>
+</header>
 <div id="guide">SCROLL TO FOLLOW</div>
-<footer><nav><button id="play">▷　Play</button><button id="road" title="From Bethlehem to the shepherd" aria-label="Jump to the shepherd scene"><svg viewBox="0 0 24 24"><path d="M4 5l10 7-10 7zM18 5v14"/></svg></button><button id="arrival" title="Continue from the shepherd to the manger">Nativity →</button><button id="again" aria-label="Restart introduction" title="Restart"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5"/></svg></button></nav>
-<button id="fullscreen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button></footer>
 <div id="notice" role="status"></div>
 <div id="track"></div>
 </main>
@@ -66,8 +58,6 @@ LETTER_CSS
 <script type="x-shader" id="sky">SKY_CODE</script>
 <script type="x-shader" id="field">FIELD_CODE</script>
 <script type="x-shader" id="dots">DOTS_CODE</script>
-<script type="text/plain" id="image"></script>
-<script type="text/plain" id="personal"></script>
 <script>GREETING_SOURCE
 SCORE_SOURCE
 MATTE_SOURCE

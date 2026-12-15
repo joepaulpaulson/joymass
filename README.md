@@ -7,7 +7,7 @@ Use `node tests/light.mjs` with that server running. For a preview at a nested p
 
 The first 35 seconds are the earlier overlook study. The camera then tilts to the star and settles at the shelter. The full timeline is 61 seconds plus the introduction. Edit the cues in descent/player.js and the manger lighting in descent/shelter.glsl. If replacing public/art/manger.webp, update the roof peak, eaves, lamp and manger coordinates in both files. The star is drawn separately. The Holy Family and visitors are a traditional Nativity representation generated with the overlook as reference.
 
-The blessing uses the same URL parser as the creator. The preview's Save offline button embeds the names, message and chosen sky in a portable HTML file. Treat that file as personal. The music is a local synthesised arrangement of Silent Night in src/arrangement.ts.
+The blessing uses the same URL parser as the creator. The optional note appears below the three standard paragraphs and above Merry Christmas. Use Preview letter in the creator to check the ending. The copied greeting link starts at the beginning. The music is a local synthesised arrangement of Silent Night in src/arrangement.ts.
 
 ## Original prototype
 
@@ -39,7 +39,7 @@ Original generated scenes for Joymass, compressed as WebP. The social image is a
 
 This is a separate laptop motion study. Run `npm run build` then `npm run descent` and `npm run preview -- --port 3000`. Open /road/ on the preview server. The descent build is an independent self-contained HTML page in dist/road. Run it after Vite since Vite clears dist. Use `node tests/descent.mjs` with the preview running and CHROME set to your browser executable.
 
-Scroll either way or press Play for the timed descent. The skip control beside Play starts at the village view and plays the approach to the shepherd and Magi. Press H to hide the text and controls, Escape to reveal them. Drop a local sky image on the window before using Save offline to embed it in your own copy. The included background is procedural. The selected sky stays in the browser. The original experiment is archived in study/. The greeting generator and the full story still use their original routes.
+Scroll either way or press Space to play or pause while no button is focused. Press H to hide the text and controls, Escape to reveal them. The original experiment is archived in study/. The greeting generator and the full story still use their original routes.
 
 The camera, timing, controls and WebGL passes live in descent/player.js. The shader in clouds.frag calculates the cloud density and lighting into an offscreen texture. sky.frag combines this texture with the beacon and the hillside painting. The updated view uses public/art/overlook.webp, made using the approved hillside scene as a reference. The shader in road.glsl anchors the riders and lantern beneath the original village and uses the silhouette in descent/overlook.js to project the shepherd and flock independently. The star points use field.vert and field.frag. Edit the text and layout in descent/page.html. Use descent/build.mjs to package the HTML with local fonts and images. No npm package was added for this preview.
 

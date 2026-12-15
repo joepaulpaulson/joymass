@@ -317,6 +317,13 @@ article p {
   position: absolute;
   justify-content: start;
 }
+.creator .personal {
+  color: #ffe4af;
+  border-inline-start: 1px solid #d3aa6a99;
+  padding-inline-start: 0.9em;
+  text-align: start;
+  text-wrap: pretty;
+}
 .creator form {
   font: 16px var(--sans);
   width: min(38vw, 490px);

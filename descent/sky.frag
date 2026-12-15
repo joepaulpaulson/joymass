@@ -1,9 +1,9 @@
 precision highp float;
-uniform sampler2D noiseTex,photo,hills,cloudMap;
+uniform sampler2D noiseTex,hills,cloudMap;
 uniform vec2 village,plateSize;
 uniform float cloudWeight;
 uniform vec2 res,lightPos,look;
-uniform float age,brightness,progress,photoAspect,push;
+uniform float age,brightness,progress,push;
 float noise(vec2 q){
     vec2 f=fract(q); f=f*f*(3.-2.*f);
     return texture2D(noiseTex,(floor(q)+f+.5)/256.).r;
@@ -93,13 +93,6 @@ void main(){
     float low=exp(-max(y,0.)*4.25);
     vec3 c=vec3(.006,.014,.040)+vec3(.083,.167,.268)*low;
     c+=vec3(.034,.074,.122)*exp(-3.*x*x-5.*y*y);
-    if(photoAspect>0.){
-        vec2 size=vec2(max(ratio,photoAspect),max(1.,ratio/photoAspect));
-        vec2 coord=vec2(x/size.x+.5,1.-y/size.y);
-        vec3 pic=texture2D(photo,clamp(coord,0.,1.)).rgb;
-        float edge=smoothstep(0.,.12,min(coord.x,1.-coord.x))*smoothstep(0.,.05,coord.y);
-        c=mix(c,pic,edge);
-    }
     vec2 v=view-lightPos;
     float d=length(v);
     vec2 cloud=(view-look*.86)/(1.+.53*push);
@@ -109,7 +102,7 @@ void main(){
     float f=gas(st);
     float wisp=gas(st*vec2(1.7,3.6)+f*2.15-vec2(.009*age,0.));
     float bank=smoothstep(.30,.91,.42-cloud.y+.49*abs(cloud.x)+.13*sin(cloud.x*8.));
-    float veil=smoothstep(.475,.82,wisp*.65+f*.35)*(.045+.38*bank)*(photoAspect>0.?.49:1.);
+    float veil=smoothstep(.475,.82,wisp*.65+f*.35)*(.045+.38*bank);
     c+=veil*vec3(.32,.42,.56)*(.23+low*1.2);
     c+=vec3(.64,.46,.27)*brightness*exp(-d*6.)*(.064+veil*2.8);
     if(y<.25 && progress<.63){
@@ -119,7 +112,6 @@ void main(){
             float u=(view.x-look.x*(1.+k*.28))/(1.+push*(.18+.24*k));
             float peak=(ridgeNoise(u*(5.-k*.67)+k*13.+1.5)*(.04+.009*k)
                 +.032-.042*k+abs(u)*(.042+.052*k))* (1.+push*.14*k);
-            if(photoAspect>0.)peak-=.058;
             vec3 tone=mix(vec3(.065,.107,.169),vec3(.005,.013,.028),k/3.);
             c=mix(c,tone,1.-smoothstep(peak-.001,peak+.001,y));
         }

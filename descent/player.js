@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id),
   main = document.querySelector("main"),
   canvas = document.querySelector("canvas");
-const original = "<!doctype html>" + document.documentElement.outerHTML;
+
 const reduced = matchMedia("(prefers-reduced-motion:reduce)");
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
@@ -87,19 +87,6 @@ gl.texImage2D(
   gl.UNSIGNED_BYTE,
   Uint8Array.from({ length: 65536 }, () => rand() * 256),
 );
-texture(gl.TEXTURE1, gl.CLAMP_TO_EDGE);
-gl.texImage2D(
-  gl.TEXTURE_2D,
-  0,
-  gl.RGBA,
-  1,
-  1,
-  0,
-  gl.RGBA,
-  gl.UNSIGNED_BYTE,
-  new Uint8Array(4),
-);
-// Upload the painted horizon once. The selected sky stays on unit 1.
 texture(gl.TEXTURE2, gl.CLAMP_TO_EDGE);
 gl.texImage2D(
   gl.TEXTURE_2D,
@@ -251,58 +238,6 @@ function sizeClouds() {
 }
 
 LETTER_SOURCE;
-let photoAspect = 0,
-  photoData = $("image").textContent;
-function usePhoto(uri) {
-  const img = new Image();
-  img.onload = () => {
-    if (
-      Math.max(img.width, img.height) > gl.getParameter(gl.MAX_TEXTURE_SIZE)
-    ) {
-      message("Please use a smaller sky image.");
-      return;
-    }
-    gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    photoAspect = img.width / img.height;
-    photoData = uri;
-    message("");
-    restart();
-  };
-  img.onerror = () => message("Please use a PNG, JPEG or WebP file.");
-  img.src = uri;
-}
-function take(file) {
-  if (!file) return;
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type))
-    return message("Please use a PNG, JPEG or WebP file.");
-  const r = new FileReader();
-  r.onload = () => usePhoto(r.result);
-  r.readAsDataURL(file);
-}
-$("load").onclick = () => $("choose").click();
-$("choose").onchange = (e) => take(e.target.files[0]);
-window.ondragover = (e) => e.preventDefault();
-window.ondrop = (e) => {
-  e.preventDefault();
-  take(e.dataTransfer.files[0]);
-};
-$("save").onclick = () => {
-  const doc = original
-    .replace(
-      /(<script type="text\/plain" id="image">)[^<]*/,
-      (_, tag) => tag + photoData,
-    )
-    .replace(
-      /(<script type="text\/plain" id="personal">)[^<]*/,
-      (_, tag) => tag + encodedGreeting,
-    );
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([doc], { type: "text/html" }));
-  a.download = "Joymass-Bethlehem.html";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-};
 function fit() {
   const scale = Math.min(
     devicePixelRatio,
@@ -331,11 +266,6 @@ let last = performance.now(),
   idle = 0;
 function setPlay(state) {
   auto = state;
-  $("play").textContent = auto
-    ? "Ⅱ　Pause"
-    : t > 0.997
-      ? "▷　Replay"
-      : "▷　Play";
 }
 function restart() {
   age = 0;
@@ -349,7 +279,6 @@ function play() {
   setPlay(!auto);
   idle = 0;
 }
-$("play").onclick = play;
 const arrivalTime = 19,
   overlookTime = 35,
   duration = 61;
@@ -369,39 +298,20 @@ window.addEventListener("resize", () => {
 });
 $("replay").onclick = () => {
   restart();
-  $("play").focus({ preventScroll: true });
-};
-$("arrival").onclick = () => {
-  t = 32.5 / duration;
-  age = Math.max(age, 5);
-  scrollTo(0, scrollRange() * t);
-  idle = 2;
-  setPlay(true);
+  $("sound").focus({ preventScroll: true });
 };
 function followShortcut() {
-  if (location.hash === "#nativity") $("arrival").click();
-  if (location.hash === "#blessing") {
-    t = 51.8 / duration;
-    age = 5;
-    idle = 4;
-    scrollTo(0, t * scrollRange());
-    setPlay(true);
-  }
+  const preview = new URLSearchParams(location.hash.slice(1)).get("preview");
+  const blessing = location.hash === "#blessing" || preview === "blessing";
+  if (!blessing && location.hash !== "#nativity") return;
+  t = (blessing ? 51.8 : 32.5) / duration;
+  age = Math.max(age, 5);
+  idle = blessing ? 4 : 2;
+  scrollTo(0, t * scrollRange());
+  setPlay(true);
 }
 followShortcut();
 window.addEventListener("hashchange", followShortcut);
-$("road").onclick = () => {
-  t = arrivalTime / duration;
-  age = Math.max(age, 5);
-  scrollTo(0, t * scrollRange());
-  idle = 2;
-  setPlay(true);
-};
-$("again").onclick = restart;
-$("fullscreen").onclick = () =>
-  document.fullscreenElement
-    ? document.exitFullscreen()
-    : document.documentElement.requestFullscreen();
 onwheel = ontouchstart = () => setPlay(false);
 onkeydown = (e) => {
   if (e.key.toLowerCase() === "h") main.classList.toggle("clean");
@@ -447,8 +357,6 @@ function frame(now) {
   } else
     t +=
       (Math.min(1, scrollY / range) - t) * (still ? 1 : 1 - Math.exp(-dt * 8));
-  if (!auto && t > 0.997 !== $("play").textContent.includes("Replay"))
-    setPlay(false);
   main.classList.toggle("quiet", idle > 3 && t > 0.02);
   px += (mx - px) * dt * 3;
   py += (my - py) * dt * 3;
@@ -629,8 +537,6 @@ function frame(now) {
   gl.uniform2f(sky.u.roadSize, roadWidth, roadHeight);
 
   gl.uniform1i(sky.u.noiseTex, 0);
-  gl.uniform1i(sky.u.photo, 1);
-  gl.uniform1f(sky.u.photoAspect, photoAspect);
   gl.uniform1f(sky.u.brightness, brightness);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND);
@@ -672,5 +578,4 @@ function frame(now) {
   $("track").style.width = 100 * t + "%";
   requestAnimationFrame(frame);
 }
-if (photoData) usePhoto(photoData);
 requestAnimationFrame(frame);

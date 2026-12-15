@@ -70,6 +70,9 @@ cite {
   text-wrap: balance;
 }
 #letter #note {
+  border-inline-start: 1px solid #d3aa6a99;
+  padding-inline-start: 0.9em;
+  text-wrap: pretty;
   white-space: pre-line;
   font-style: italic;
   color: #ffe4af;
@@ -106,16 +109,11 @@ cite {
 #letter button svg {
   width: 16px;
 }
-.ending footer nav,
 .ending #track {
   display: none;
 }
 #letter:not([inert]) {
   pointer-events: auto;
-}
-.ending footer {
-  justify-content: end;
-  left: auto;
 }
 .ending header {
   opacity: 0;
@@ -140,17 +138,13 @@ cite {
 #sound[aria-pressed="true"] svg {
   filter: drop-shadow(0 0 4px #ffbd71);
 }
-#arrival {
-  color: #ffe1ab;
-}
-footer,
 header {
   z-index: 2;
 }
-.quiet :is(header, footer):focus-within:not(:has(:focus-visible)) {
+.quiet header:focus-within:not(:has(:focus-visible)) {
   opacity: 0;
 }
-.quiet :is(header, footer):hover {
+.quiet header:hover {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {

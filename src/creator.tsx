@@ -60,7 +60,11 @@ function Creator() {
                 {[...g[key]].length} / {limits[key]}
               </small>
               {key === "message" ? (
-                <textarea rows={3} {...props} />
+                <textarea
+                  rows={3}
+                  placeholder="Your note will appear below the Christmas blessing."
+                  {...props}
+                />
               ) : (
                 <input {...props} />
               )}
@@ -85,6 +89,13 @@ function Creator() {
             <div className="actions">
               <a href={url} target="_blank" rel="noreferrer">
                 Preview journey ↗
+              </a>
+              <a
+                href={url + "&preview=blessing"}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Preview letter ↗
               </a>
               <button type="button" onClick={copy}>
                 Copy link
