@@ -7,7 +7,7 @@ import type { Greeting } from "./greeting";
 export function Brand() {
   return (
     <div className="brand">
-      <img alt="" src="/star.svg" />
+      <img alt="" src={import.meta.env.BASE_URL + "star.svg"} />
       Joymass
     </div>
   );

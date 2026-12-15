@@ -1,9 +1,18 @@
 # Joymass
-## Current WebGL edition
+## Current edition on phones and laptops
 
-Use Node 24, then run `npm ci`, `npm run light` and `npm run watch-light -- --port 3000`. The independent output is dist-light. Open / for the story, /#nativity to start on the overlook, /#blessing to preview the closing transition and /create/ to personalise. Press H for a clean view and Escape to restore controls. Sound starts only on request. The full journey requires a laptop browser with WebGL. The original build is preserved below.
+Run Node 24 with `npm ci`, `npm run light` and `npm run watch-light -- --port 3000`. Open / for the story and /create/ to personalise. /#nativity and /#blessing preview the final scenes. Swipe up or scroll, or press Space with no button focused. H hides the interface and Escape restores it. Tap the screen to bring back the sound control. The music, wind and bell cues start only after Sound is enabled. On a browser without WebGL, the greeting appears as a series of still scenes.
 
-Use `node tests/light.mjs` with that server running. For a preview at a nested path, set JOYMASS_BASE when building, such as /light/, and set URL_BASE for the test to the matching URL without a trailing slash. The private preview requires its owner's login. Public distribution would need a separate deployment. Build for the domain root and publish dist-light with its generated _headers file. The inline script hash changes with the artwork or code.
+Run `npm test` for URL tests. Run `node tests/light.mjs` and `node tests/mobile.mjs` against the running server with CHROME set to a Chromium executable. The mobile tests emulate touch, rotation and viewport changes. Before sending a greeting, check the public link on iOS Safari and Android Chrome with audio enabled.
+
+### Publish with Cloudflare Pages
+
+1. Push the source to your GitHub repository. In Workers & Pages create a Pages project using Git integration and select the repo. A private repo works if you grant Cloudflare access. The resulting website and /create/ are public.
+2. Choose the production branch, leave the framework preset at None, and set the build command to `npm run light` and the output directory to `dist-light`. Use Node 24 as pinned in .node-version. Leave JOYMASS_BASE unset for a root deployment.
+3. Deploy and check / and /create/ over HTTPS. Generate a fresh link on the deployed site. Verify it opens in a separate browser without logging in. The name and message are in the URL fragment, readable by anyone who has the link.
+4. Subsequent pushes to the production branch trigger builds. To publish a single build manually instead, upload the contents of dist-light as a Pages Direct Upload project. Keep the generated _headers file and avoid transformations of inline scripts because the content security policy uses their hash.
+
+For a preview at a nested path, set JOYMASS_BASE when building, e.g. /light/, and URL_BASE for tests to the matching URL without a trailing slash. The private preview requires its owner's login.
 
 The first 35 seconds are the earlier overlook study. The camera then tilts to the star and settles at the shelter. The full timeline is 61 seconds plus the introduction. Edit the cues in descent/player.js and the manger lighting in descent/shelter.glsl. If replacing public/art/manger.webp, update the roof peak, eaves, lamp and manger coordinates in both files. The star is drawn separately. The Holy Family and visitors are a traditional Nativity representation generated with the overlook as reference.
 
@@ -30,7 +39,7 @@ Use / for the generic greeting. Links use /#v=1&to=Michael&from=Joseph&message=P
 - Automated Chromium checks cover 1280×800, 1366×768, 1440×900 and 1920×1080, link copy, WhatsApp URL, unsafe text, audio state, star positions, replay, refresh and reduced motion. Other browsers, actual WhatsApp delivery, listening tests, field performance and mobile layouts remain unverified.
 
 ## Cloudflare Pages
-Deploy the contents of dist via Pages Direct Upload, or connect a repository with npm run build and output directory dist. Host at the domain root over HTTPS. Set og:image in index.html to the absolute public URL of /art/preview.jpg and rebuild after choosing the domain. Verify both routes and a generated link in a clean browser. Preview cards are generic. Keep the source archive private.
+The archived prototype uses dist. Publish the current edition from dist-light as described above. Host at the domain root over HTTPS. Set og:image in index.html to the absolute public URL of /art/preview.jpg and rebuild after choosing the domain. Verify both routes and a generated link in a clean browser. Preview cards are generic. Keep the source archive private.
 
 ## Assets
 Original generated scenes for Joymass, compressed as WebP. The social image is a JPEG crop of the Nativity. Programmatic SVG star and original Web Audio arrangement of Franz Xaver Gruber’s traditional melody, with no sampled recording. Fontsource fonts are locally bundled with individual licences in public. React and GSAP are installed through npm and subject to their respective licences.
@@ -45,4 +54,4 @@ The camera, timing, controls and WebGL passes live in descent/player.js. The sha
 
 ### Closing dedication
 
-The WebGL edition uses a gold engraving on midnight paper in public/art/engraving.webp, generated from the Nativity artwork. The closing illustration is included in the offline HTML. The print projection and gold highlights live in descent/engraving.glsl. The star position and composition are set in descent/player.js. The illustration uses the same GPU texture unit as the cloud pass, at a different point in the story. Set the reveal time of each text block with data-entry in descent/page.html and edit spacing in descent/letter.css. Keep timestamps within 61 seconds. Body text and names are HTML, so recipients can select the message.
+The WebGL edition uses a gold engraving on midnight paper in public/art/engraving.webp, generated from the Nativity artwork. The hosted edition loads the engraving as a separate WebP. The print projection and gold highlights live in descent/engraving.glsl. The star position and composition are set in descent/player.js. The illustration uses the same GPU texture unit as the cloud pass, at a different point in the story. Set the reveal time of each text block with data-entry in descent/page.html and edit spacing in descent/letter.css. Keep timestamps within 61 seconds. Body text and names are HTML, so recipients can select the message.

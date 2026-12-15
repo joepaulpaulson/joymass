@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { stripTypeScriptTypes } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -50,18 +51,25 @@ for (const [tag, f] of [
   );
 }
 html = html
-  .replace("MANGER_IMAGE", read("../public/art/manger.webp", "base64"))
   .replace("SHELTER_SHADER", () => read("shelter.glsl"))
-  .replace("LETTER_SOURCE", () => read("letter.js"));
-html = html
-  .replace("PRINT_IMAGE", read("../public/art/engraving.webp", "base64"))
-  .replace("PRINT_SHADER", () => read("engraving.glsl"));
-html = html.replace("ROAD_SHADER", () => read("road.glsl"));
-html = html.replace(
-  "ROAD_IMAGE",
-  read("../public/art/overlook.webp", "base64"),
-);
-html = html.replace("SCENERY", read("../public/art/hills.webp", "base64"));
+  .replace("LETTER_SOURCE", () => read("letter.js"))
+  .replace("PRINT_SHADER", () => read("engraving.glsl"))
+  .replace("ROAD_SHADER", () => read("road.glsl"));
+// The hosted edition fetches cacheable WebPs separately. Keep the standalone
+// experiment self-contained when built directly via npm run descent.
+for (const [tag, file] of Object.entries({
+  SCENERY: "hills",
+  ROAD_IMAGE: "overlook",
+  MANGER_IMAGE: "manger",
+  PRINT_IMAGE: "engraving",
+})) {
+  const prefix = "data:image/webp;base64,";
+  const path = "art/" + file + ".webp";
+  const src = process.argv[3] === "--hosted"
+    ? "./" + path
+    : prefix + read("../public/" + path, "base64");
+  html = html.replace(prefix + tag, src);
+}
 html = html.replace(
   "<main>",
   "<!--\n" +
@@ -71,4 +79,21 @@ html = html.replace(
     "\n-->\n<main>",
 );
 mkdirSync(output, { recursive: true });
+const [boot, rest] = html.split("// RENDERER");
+const [renderer, footer] = rest.split("</script>");
+if (process.argv[3] === "--hosted") {
+  const hash = createHash("sha256").update(renderer).digest("hex").slice(0, 16);
+  const path = "assets/journey-" + hash + ".js";
+  writeFileSync(join(output, path), renderer);
+  html = boot + `
+    if (gl) {
+      const script = document.createElement("script");
+      script.src = "./${path}";
+      script.onerror = stillGreeting;
+      document.head.appendChild(script);
+    } else stillGreeting();
+  </script>` + footer;
+} else {
+  html = boot + "if (!gl) stillGreeting(); else {" + renderer + "}</script>" + footer;
+}
 writeFileSync(join(output, "index.html"), html);

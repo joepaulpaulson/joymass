@@ -11,22 +11,49 @@ function renderBlessing() {
 renderBlessing();
 window.addEventListener("hashchange", renderBlessing);
 let music;
-$("sound").onclick = async () => {
+let soundPosition = 0;
+function updateSound(seconds) {
+  if (music?.playing && !document.hidden)
+    music.gain.follow(seconds, soundPosition);
+  soundPosition = seconds;
+}
+
+let fadeTimer;
+function audioUnavailable() {
+  if (music) music.playing = false;
+  $("sound").setAttribute("aria-pressed", "false");
+  $("soundLabel").textContent = "Audio unavailable";
+}
+
+function syncSound() {
+  if (!music) return;
+  const { ctx, gain, playing } = music;
+  clearTimeout(fadeTimer);
+  gain.gain.setTargetAtTime(
+    playing ? 0.48 : 0,
+    ctx.currentTime,
+    playing ? 0.15 : 0.032,
+  );
+  if (document.hidden) {
+    ctx.suspend().catch(audioUnavailable);
+  } else if (playing) {
+    ctx.resume().catch(audioUnavailable);
+  } else {
+    fadeTimer = setTimeout(() => ctx.suspend().catch(audioUnavailable), 240);
+  }
+}
+document.addEventListener("visibilitychange", syncSound);
+$("sound").onclick = () => {
   try {
     if (!music) {
       const ctx = new AudioContext();
       music = { ctx, gain: arrange(ctx), playing: false };
     }
-    await music.ctx.resume();
     music.playing = !music.playing;
-    music.gain.gain.setTargetAtTime(
-      music.playing ? 0.48 : 0,
-      music.ctx.currentTime,
-      0.28,
-    );
+    syncSound();
     $("sound").setAttribute("aria-pressed", String(music.playing));
     $("soundLabel").textContent = music.playing ? "Sound on" : "Sound off";
   } catch {
-    $("soundLabel").textContent = "Audio unavailable";
+    audioUnavailable();
   }
 };
